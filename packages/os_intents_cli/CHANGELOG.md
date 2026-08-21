@@ -1,3 +1,9 @@
+## 0.2.2
+
+No behavior change here. Bumped to require `os_intents_gen` 0.2.2, keeping the
+two in lockstep so a `pub get` can't pair this CLI with a generator that
+predates `providesDialog`.
+
 ## 0.2.1
 
 Documentation only. The install snippet on the package page still named
