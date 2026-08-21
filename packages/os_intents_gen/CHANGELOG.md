@@ -1,3 +1,19 @@
+## 0.2.2
+
+### `providesDialog` on `@AppIntent`
+
+The Swift emitter always declared `ProvidesDialog` on `perform()`'s return
+type and always called `.result(dialog: IntentDialog(stringLiteral:
+outcome.spoken ?? ""))`, even for a handler that only ever returns
+`IntentResult.done()` — so "nothing to say" still generated an empty dialog
+rather than the bare `.result()` its own doc comment promised.
+
+`IntentSpec.providesDialog` (from `@AppIntent(providesDialog: false)`) now
+gates both: `ProvidesDialog` is dropped from `resultType`, and
+`_dialogReturn` drops the `dialog:` argument, matching the return type it
+declares. Defaults to `true`, so the emitted Swift for every existing intent
+is unchanged.
+
 ## 0.2.1
 
 Documentation only. The install snippet on the package page still named

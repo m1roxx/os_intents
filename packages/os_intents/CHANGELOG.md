@@ -1,3 +1,17 @@
+## 0.2.2
+
+### `providesDialog` on `@AppIntent`
+
+`IntentResult.done()` was documented as "succeeded, nothing to say or show",
+but the generated `perform()` always declared `ProvidesDialog` and spoke an
+empty string instead — there was no way for the generator to know a handler
+never speaks. `@AppIntent(providesDialog: false)` says so: the generated
+Swift drops `ProvidesDialog` from `perform()`'s return type and answers with
+a bare `.result()`.
+
+Opt-in and additive: every existing intent keeps declaring `ProvidesDialog`
+(the default), so nothing that compiled before changes.
+
 ## 0.2.1
 
 Documentation only. The install snippet on the package page still named

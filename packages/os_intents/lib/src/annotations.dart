@@ -53,6 +53,7 @@ class AppIntent {
     this.identifier,
     this.showsInSpotlight = true,
     this.showsSnippet = false,
+    this.providesDialog = true,
     this.confirmBeforeRunning,
     this.returns,
     this.androidShortcut = true,
@@ -89,6 +90,25 @@ class AppIntent {
   /// With this false, an `IntentResult.snippet` still speaks its `spoken` text
   /// — the card is simply not shown.
   final bool showsSnippet;
+
+  /// Whether this intent can answer with spoken/displayed text at all.
+  ///
+  /// On by default: Swift fixes `perform()`'s return type at compile time, so
+  /// whether a dialog can be attached has to be decided here, not by which
+  /// [IntentResult] factory the handler happens to call at run time. With this
+  /// true (the default), an [IntentResult.done] still generates a dialog —
+  /// just an empty one — because the return type promises `ProvidesDialog` and
+  /// Swift has nothing else to put there.
+  ///
+  /// Set this false only for a handler that always returns
+  /// [IntentResult.done]. The generated `perform()` then drops `ProvidesDialog`
+  /// from its return type and answers with a bare `.result()`. If such a
+  /// handler is later changed to return [IntentResult.dialog] or
+  /// [IntentResult.value]'s `spoken`, the generated Swift has nowhere to put
+  /// it and silently drops it — nothing here can catch that, because what a
+  /// handler returns is decided when it runs, and this is decided when the
+  /// code is generated.
+  final bool providesDialog;
 
   /// Ask the user before running anything, showing this as the prompt.
   ///

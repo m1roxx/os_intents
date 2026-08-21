@@ -21,6 +21,7 @@ IntentSpec intent({
   String? systemImageName,
   ParamType? returnType,
   bool showsSnippet = false,
+  bool providesDialog = true,
   String? confirmBeforeRunning,
 }) => IntentSpec(
   id: id,
@@ -32,6 +33,7 @@ IntentSpec intent({
   systemImageName: systemImageName,
   returnType: returnType,
   showsSnippet: showsSnippet,
+  providesDialog: providesDialog,
   confirmBeforeRunning: confirmBeforeRunning,
 );
 
@@ -235,6 +237,56 @@ void main() {
       );
       expect(out, contains('var project: ProjectEntity'));
       expect(out, contains('"project": project.id'));
+    });
+  });
+
+  group('providesDialog', () {
+    String intentsFor(Manifest m) =>
+        SwiftEmitter(m).emit()['OsIntentsGenerated.swift']!;
+
+    test('is declared and dialogued by default', () {
+      final out = intentsFor(manifest(intents: [intent()]));
+      expect(out, contains('some IntentResult & ProvidesDialog'));
+      expect(out, contains('.result(dialog: IntentDialog(stringLiteral:'));
+    });
+
+    test('false drops ProvidesDialog and answers with a bare .result()', () {
+      // IntentResult.done() means "nothing to say or show" — a handler
+      // declaring providesDialog: false gets exactly that, not a dialog
+      // carrying an empty string.
+      final out = intentsFor(
+        manifest(intents: [intent(providesDialog: false)]),
+      );
+      expect(
+        out,
+        contains('func perform() async throws -> some IntentResult {'),
+      );
+      expect(out, isNot(contains('ProvidesDialog')));
+      expect(out, contains('return .result()'));
+      expect(out, isNot(contains('dialog:')));
+    });
+
+    test('combines with a declared return type but no dialog', () {
+      final out = intentsFor(
+        manifest(
+          intents: [
+            intent(
+              providesDialog: false,
+              returnType: ParamType.int_,
+              execution: ExecutionMode.background,
+            ),
+          ],
+        ),
+      );
+      expect(out, contains('some IntentResult & ReturnsValue<Int> {'));
+      expect(out, contains('.result(value: outcome.intValue ?? 0)'));
+    });
+
+    test('survives the manifest round trip', () {
+      final restored = Manifest.decode(
+        manifest(intents: [intent(providesDialog: false)]).encode(),
+      );
+      expect(restored.intents.single.providesDialog, isFalse);
     });
   });
 

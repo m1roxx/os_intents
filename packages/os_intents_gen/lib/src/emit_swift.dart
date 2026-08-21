@@ -393,7 +393,7 @@ enum OsIntentsFiles {
     final resultType = [
       'some IntentResult',
       if (i.returnType case final r?) 'ReturnsValue<${r.swift}>',
-      'ProvidesDialog',
+      if (i.providesDialog) 'ProvidesDialog',
       if (i.showsSnippet) 'ShowsSnippetView',
     ].join(' & ');
 
@@ -537,13 +537,15 @@ enum OsIntentsFiles {
 
   /// Builds the `return .result(...)` line.
   ///
-  /// The view argument only appears for intents that declared showsSnippet,
-  /// because the presence of `ShowsSnippetView` in the return type and the
-  /// presence of `view:` here have to agree.
+  /// The `dialog:` argument only appears for intents that declared
+  /// `providesDialog` (the default), because the presence of `ProvidesDialog`
+  /// in the return type and the presence of `dialog:` here have to agree. The
+  /// view argument only appears for intents that declared showsSnippet, for
+  /// the same reason with `ShowsSnippetView`.
   String _dialogReturn(IntentSpec i, String spoken, {String? snippet}) {
     final args = <String>[
       if (i.returnType case final r?) 'value: ${_valueExpr(r)}',
-      'dialog: IntentDialog(stringLiteral: $spoken)',
+      if (i.providesDialog) 'dialog: IntentDialog(stringLiteral: $spoken)',
       if (i.showsSnippet)
         // The button builder is handed in rather than looked up, because it is
         // generated code and this is generated code: the plugin's view cannot
