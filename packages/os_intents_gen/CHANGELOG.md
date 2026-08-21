@@ -14,6 +14,9 @@ gates both: `ProvidesDialog` is dropped from `resultType`, and
 declares. Defaults to `true`, so the emitted Swift for every existing intent
 is unchanged.
 
+iOS-only by nature — Android's generated reply always speaks via `spoken`,
+with no equivalent to opt out of — so the Kotlin emitter is untouched.
+
 ## 0.2.1
 
 Documentation only. The install snippet on the package page still named

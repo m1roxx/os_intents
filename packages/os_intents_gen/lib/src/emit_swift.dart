@@ -397,6 +397,11 @@ enum OsIntentsFiles {
       if (i.showsSnippet) 'ShowsSnippetView',
     ].join(' & ');
 
+    // Avoids an unused-`outcome` warning when nothing below reads it.
+    final outcome = i.providesDialog || i.returnType != null || i.showsSnippet
+        ? 'outcome'
+        : '_';
+
     b.writeln('@available${_at('16.0')}');
     b.writeln('struct ${i.swiftTypeName}: AppIntent {');
     b.writeln(
@@ -456,7 +461,7 @@ enum OsIntentsFiles {
       b.writeln(
         '    if let stored = OsIntentsBridge.shared.staticResult(for: ${_str(i.id)}) {',
       );
-      b.writeln('      let outcome = IntentOutcome(wire: stored)');
+      b.writeln('      let $outcome = IntentOutcome(wire: stored)');
       b.writeln('      return ${_dialogReturn(i, 'outcome.spoken ?? ""')}');
       b.writeln('    }');
       b.writeln(
@@ -469,7 +474,7 @@ enum OsIntentsFiles {
         '    // running the handler rather than answering with silence.',
       );
       b.writeln(
-        '    let outcome = try await OsIntentsBridge.shared.invokeBackground(',
+        '    let $outcome = try await OsIntentsBridge.shared.invokeBackground(',
       );
       b.writeln('      id: ${_str(i.id)},');
       b.writeln('      args: [:]');
@@ -482,7 +487,7 @@ enum OsIntentsFiles {
       final method = i.execution == ExecutionMode.background
           ? 'invokeBackground'
           : 'invoke';
-      b.writeln('    let outcome = try await OsIntentsBridge.shared.$method(');
+      b.writeln('    let $outcome = try await OsIntentsBridge.shared.$method(');
       b.writeln('      id: ${_str(i.id)},');
       if (i.params.isEmpty) {
         b.writeln('      args: [:]');

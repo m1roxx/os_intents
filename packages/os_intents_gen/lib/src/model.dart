@@ -332,7 +332,7 @@ class IntentSpec {
   final bool showsSnippet;
 
   /// Whether the generated `perform()` declares `ProvidesDialog` and attaches
-  /// a dialog to its `.result(...)`. See [AppIntent.providesDialog].
+  /// a dialog to its `.result(...)`.
   final bool providesDialog;
 
   /// Prompt the system shows before running anything, when set.

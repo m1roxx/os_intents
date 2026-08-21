@@ -142,6 +142,7 @@ void _runFor(_Toolchain env, _Platform platform) {
     expectsCompiles('every parameter type, entity and execution mode', _full);
     expectsCompiles('strings that have to survive escaping', _awkward);
     expectsCompiles('one intent and nothing else', _minimal);
+    expectsCompiles('providesDialog: false, every shape', _silent);
 
     // The localised output is a different program, not the same one with the
     // literals swapped: a keyed `LocalizedStringResource` is not
@@ -454,6 +455,35 @@ final _minimal = Manifest(
       functionName: 'ping',
       title: 'Ping',
       execution: ExecutionMode.foreground,
+    ),
+  ],
+);
+
+final _silent = Manifest(
+  source: 'app|lib/intents.dart',
+  intents: [
+    IntentSpec(
+      id: 'silentPlain',
+      functionName: 'silentPlain',
+      title: 'Silent plain',
+      execution: ExecutionMode.background,
+      providesDialog: false,
+    ),
+    IntentSpec(
+      id: 'silentReturnsValue',
+      functionName: 'silentReturnsValue',
+      title: 'Silent returns value',
+      execution: ExecutionMode.background,
+      providesDialog: false,
+      returnType: ParamType.int_,
+    ),
+    IntentSpec(
+      id: 'silentShowsSnippet',
+      functionName: 'silentShowsSnippet',
+      title: 'Silent shows snippet',
+      execution: ExecutionMode.background,
+      providesDialog: false,
+      showsSnippet: true,
     ),
   ],
 );
