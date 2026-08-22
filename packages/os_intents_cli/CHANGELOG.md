@@ -1,3 +1,9 @@
+## Unreleased
+
+`sync --check` says "generated sources are up to date" rather than "generated
+Swift": with `--android` in a project that has no Apple platform, everything it
+compared was Kotlin and XML.
+
 ## 0.2.1
 
 Documentation only. The install snippet on the package page still named

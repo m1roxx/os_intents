@@ -419,6 +419,27 @@ An enum parameter is confirmed in the built bundle, not only in the emitters:
 `flutter analyze` clean across the workspace, the example app builds for iOS, the
 probe app builds for Android.
 
+### What CI actually compiles
+
+Worth stating plainly, because a green badge implies more than it proves:
+
+| | in CI | by hand |
+|---|---|---|
+| Dart: analyze, format, every unit test | ✅ | |
+| Generated Swift, type-checked against the real plugin module | ✅ `swift_compiles_test` | |
+| The example app builds for iOS | ✅ | |
+| Drift: `build_runner`, `sync --check`, `install --check`, and the same two for the Kotlin emitter's committed output | ✅ | |
+| An APK from a blank `flutter create`: the manifest edit, the shortcuts XML through aapt, and the plugin's Kotlin | ✅ `run_cold_start.sh`, `PLATFORMS=android` | |
+| The generated `@AppFunction` Kotlin, compiled by KSP | | `probe/android_appfunctions` |
+| Anything running on a device | | the two harnesses below |
+
+The last two are the honest gaps. The AppFunctions layer needs compileSdk 37.1,
+AGP 9.1.1 and Gradle 9.3.1 — a toolchain a hosted runner does not have — so
+what guards that emitter in CI is the drift check against its committed output,
+and the compile happens here. Until this run the Android side had neither:
+every Android check was a string comparison, which cannot notice that aapt
+rejects a `<meta-data>` or that the plugin's Kotlin stopped compiling.
+
 Analysis covers **generated** Dart too. Excluding `**/*.g.dart` is the ordinary
 thing to do and it hid a real defect here: the generator emitted the literal
 word `null` as a type name, the example stopped compiling, and analyze stayed

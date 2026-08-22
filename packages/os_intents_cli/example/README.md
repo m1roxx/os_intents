@@ -142,7 +142,7 @@ from the manifest:
 
 ```console
 $ dart run os_intents_cli:os_intents sync --check
-os_intents: generated Swift is up to date.
+os_intents: generated sources are up to date.
 
 $ dart run os_intents_cli:os_intents install --check
 os_intents: Runner already compiles all of them.

@@ -17,6 +17,11 @@ set -uo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 WORK="${1:-${TMPDIR:-/tmp}/os_intents_cold_start}"
 
+# Which platforms the throwaway project is created with. All three locally,
+# where the Apple half is the point; CI on Linux passes PLATFORMS=android,
+# since nothing there can build the other two anyway.
+PLATFORMS="${PLATFORMS:-android,ios,macos}"
+
 # Flutter is pinned per-repo in .fvmrc, and the throwaway project has no .fvmrc
 # of its own — so `fvm flutter` inside it would silently fall back to whatever
 # global SDK the machine has. Resolve the pinned one by path instead.
@@ -42,8 +47,8 @@ fail() { printf '\nFAILED: %s\n' "$1" >&2; exit 1; }
 rm -rf "$WORK"
 mkdir -p "$(dirname "$WORK")"
 
-step "flutter create"
-"$FLUTTER" create --platforms=android,ios,macos --org dev.osintents \
+step "flutter create ($PLATFORMS)"
+"$FLUTTER" create --platforms="$PLATFORMS" --org dev.osintents \
   "$WORK" >/dev/null || fail "flutter create"
 
 step "depend on os_intents"
@@ -136,15 +141,20 @@ step "everything is registered"
 
 grep -q 'android.app.shortcuts' android/app/src/main/AndroidManifest.xml \
   || fail "the launcher activity was not pointed at the generated shortcuts"
-grep -q 'OsIntentsGenerated.swift in Sources' ios/Runner.xcodeproj/project.pbxproj \
-  || fail "the generated Swift is in no build phase"
+if [ -d ios/Runner.xcodeproj ]; then
+  grep -q 'OsIntentsGenerated.swift in Sources' ios/Runner.xcodeproj/project.pbxproj \
+    || fail "the generated Swift is in no build phase"
+fi
 
 step "flutter build apk --debug"
 # aapt fails outright on a <meta-data> naming a resource that is not there, so
 # this is what proves the manifest edit is real rather than merely well-formed.
 "$FLUTTER" build apk --debug || fail "android build"
 
-if [ "$(uname)" = "Darwin" ] && [ "${SKIP_IOS:-}" != "1" ]; then
+# The Apple half only where there is one: `flutter create --platforms` decides
+# what exists, and CI creates the Android platform alone.
+if [ "$(uname)" = "Darwin" ] && [ "${SKIP_IOS:-}" != "1" ] \
+   && [ -d ios/Runner.xcodeproj ]; then
   step "flutter build ios --simulator --debug"
   "$FLUTTER" build ios --simulator --debug || fail "ios build"
 
@@ -154,32 +164,35 @@ if [ "$(uname)" = "Darwin" ] && [ "${SKIP_IOS:-}" != "1" ]; then
   # macOS is the same emitter output in a second project, and the check that
   # matters is whether the *other* Xcode project got the same treatment: a
   # different Runner group, a different Sources phase, and a plugin that has to
-  # resolve FlutterMacOS rather than Flutter.
-  step "macOS: the second Xcode project"
-  grep -q 'OsIntentsGenerated.swift in Sources' macos/Runner.xcodeproj/project.pbxproj \
-    || fail "the generated Swift is in no build phase on macOS"
-  # The build succeeding says the sources compile, not that the plugin is wired
-  # up. Without this line in the registrant the method channel has nobody on the
-  # other end and every invocation waits for a Dart side that never answers.
-  grep -q 'OsIntentsIosPlugin' macos/Flutter/GeneratedPluginRegistrant.swift \
-    || fail "os_intents_ios is not registered on macOS"
-  cmp -s ios/Runner/OsIntents/OsIntentsGenerated.swift \
-         macos/Runner/OsIntents/OsIntentsGenerated.swift \
-    || fail "the two platforms were given different Swift"
+  # resolve FlutterMacOS rather than Flutter. Only where there is one: CI
+  # creates the Android platform alone.
+  if [ -d macos/Runner.xcodeproj ]; then
+    step "macOS: the second Xcode project"
+    grep -q 'OsIntentsGenerated.swift in Sources' macos/Runner.xcodeproj/project.pbxproj \
+      || fail "the generated Swift is in no build phase on macOS"
+    # The build succeeding says the sources compile, not that the plugin is wired
+    # up. Without this line in the registrant the method channel has nobody on the
+    # other end and every invocation waits for a Dart side that never answers.
+    grep -q 'OsIntentsIosPlugin' macos/Flutter/GeneratedPluginRegistrant.swift \
+      || fail "os_intents_ios is not registered on macOS"
+    cmp -s ios/Runner/OsIntents/OsIntentsGenerated.swift \
+           macos/Runner/OsIntents/OsIntentsGenerated.swift \
+      || fail "the two platforms were given different Swift"
 
-  step "flutter build macos --debug"
-  "$FLUTTER" build macos --debug || fail "macos build"
+    step "flutter build macos --debug"
+    "$FLUTTER" build macos --debug || fail "macos build"
 
-  # The same question the iOS half asks, and the only one no build step can:
-  # the Swift was written, it compiled, and it can still be invisible to the OS.
-  # A macOS bundle keeps its metadata under Contents/Resources rather than at
-  # the top, which is the one structural difference doctor has to know about.
-  step "os_intents doctor, against the macOS bundle"
-  MACOS_APP=$(ls -d build/macos/Build/Products/Debug/*.app 2>/dev/null | head -1)
-  [ -n "$MACOS_APP" ] || fail "no macOS bundle to inspect"
-  test -f "$MACOS_APP/Contents/Resources/Metadata.appintents/extract.actionsdata" \
-    || fail "the macOS bundle carries no App Intents metadata"
-  "$DART" run os_intents_cli:os_intents doctor --app "$MACOS_APP" || fail "macos doctor"
+    # The same question the iOS half asks, and the only one no build step can:
+    # the Swift was written, it compiled, and it can still be invisible to the OS.
+    # A macOS bundle keeps its metadata under Contents/Resources rather than at
+    # the top, which is the one structural difference doctor has to know about.
+    step "os_intents doctor, against the macOS bundle"
+    MACOS_APP=$(ls -d build/macos/Build/Products/Debug/*.app 2>/dev/null | head -1)
+    [ -n "$MACOS_APP" ] || fail "no macOS bundle to inspect"
+    test -f "$MACOS_APP/Contents/Resources/Metadata.appintents/extract.actionsdata" \
+      || fail "the macOS bundle carries no App Intents metadata"
+    "$DART" run os_intents_cli:os_intents doctor --app "$MACOS_APP" || fail "macos doctor"
+  fi
 fi
 
 printf '\nOK — a blank flutter create reaches a built app in one command.\n'

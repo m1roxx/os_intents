@@ -58,9 +58,9 @@ jobs:
           cache: true
       - run: flutter pub get
 
-      # Three kinds of drift, and they fail separately. build_runner's output is
+      # Every kind of drift fails separately. build_runner's output is
       # committed, so regenerating it must be a no-op; `sync --check` proves the
-      # Swift, Kotlin and XML in the example's native projects still match that
+      # Swift, Kotlin and XML in the checked-in native projects still match that
       # output; `install --check` proves the native projects actually reference
       # what is there. The third is not hypothetical: it was added after
       # OsIntentsEnums.swift turned out to have been generated into the example
@@ -79,6 +79,58 @@ jobs:
       - name: the native projects reference them
         working-directory: packages/os_intents/example
         run: dart run os_intents_cli:os_intents install --check
+
+      # The example app has no android/ directory, so nothing above this line
+      # has ever looked at the Kotlin emitter's output. The AppFunctions probe
+      # is where that output is committed, and checking it is pure Dart — no
+      # Android SDK, no device — so it belongs here rather than in the job that
+      # builds an APK.
+      - name: build_runner is a no-op for the AppFunctions probe
+        working-directory: probe/android_appfunctions
+        run: |
+          dart run build_runner build --delete-conflicting-outputs
+          git diff --exit-code -- .
+
+      - name: the generated Kotlin matches the manifest
+        working-directory: probe/android_appfunctions
+        run: dart run os_intents_cli:os_intents sync --android --check
+
+  android:
+    name: the Android half builds
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+      - run: flutter pub get
+
+      # The counterpart of the `swift` job, and it was missing for as long as
+      # this workflow existed: everything Android was checked as strings, and a
+      # string test cannot notice that aapt rejects the manifest edit or that
+      # the plugin's Kotlin stopped compiling. The example app has no android/
+      # directory at all, so the cold-start project is where an APK exists to
+      # be built — outside the workspace, which is also where a stranger
+      # stands.
+      #
+      # PLATFORMS=android: the same script creates ios/ and macos/ locally, and
+      # nothing on Linux can build either.
+      #
+      # What this still does not cover is the AppFunctions layer — the
+      # generated @AppFunction Kotlin is compiled only by
+      # probe/android_appfunctions, which needs compileSdk 37.1, AGP 9.1.1 and
+      # Gradle 9.3.1. That toolchain is not on a hosted runner, so what guards
+      # that emitter is `sync --android --check` in the `drift` job, and the
+      # compile happens by hand. docs/verified.md has a table saying which is
+      # which, rather than leaving the badge to imply it.
+      - name: a blank flutter create reaches an APK
+        run: PLATFORMS=android ./probe/run_cold_start.sh
 
   swift:
     name: emitted Swift type-checks

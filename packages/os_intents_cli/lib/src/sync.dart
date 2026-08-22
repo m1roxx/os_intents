@@ -40,7 +40,7 @@ class SyncCommand extends Command<int> {
       ..addFlag(
         'check',
         help:
-            'Verify the generated Swift is up to date; write nothing. '
+            'Verify the generated sources are up to date; write nothing. '
             'Exits non-zero on drift — meant for CI.',
         negatable: false,
       )
@@ -260,7 +260,9 @@ class SyncCommand extends Command<int> {
 
     if (checkOnly) {
       if (changed == 0) {
-        stdout.writeln('os_intents: generated Swift is up to date.');
+        // "sources" rather than "Swift": with --android and no Apple project
+        // in the tree, everything this checked was Kotlin and XML.
+        stdout.writeln('os_intents: generated sources are up to date.');
         return 0;
       }
       stderr.writeln(
