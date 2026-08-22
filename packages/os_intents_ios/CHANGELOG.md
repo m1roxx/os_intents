@@ -1,3 +1,14 @@
+## Unreleased
+
+A failed action is now reported as one. `IntentOutcome` carries the `message`
+a handler failed with and answers `failureMessage`; `invoke`, the background
+engine and the new `staticOutcome(for:)` all throw
+`OsIntentsError.handlerFailed` with it rather than returning a result whose
+spoken text happens to be empty.
+
+`staticOutcome(for:)` is what generated code calls on the `Execution.static_`
+path, so a published `IntentResult.failure` is said rather than swallowed.
+
 ## 0.2.0
 
 ### macOS

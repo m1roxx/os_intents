@@ -150,6 +150,22 @@ The same types can be returned with `returns:`, except `Measurement` — a bare
 `Type` has nowhere to put a dimension, and the generator refuses it rather than
 emitting Swift that will not build.
 
+### When the action cannot run
+
+```dart
+if (!await auth.isSignedIn) {
+  return IntentResult.failure('Sign in to add tasks.');
+}
+```
+
+That sentence is what Siri reads out and what Shortcuts shows. An exception is
+not: a handler that throws is reported to the system as *The action could not
+be completed*, and the real message goes to the log — `toString()` routinely
+carries an identifier, a path or a row out of somebody's database, and the
+system says it out loud. `OsIntents.unexpectedErrorMessage` changes that
+fallback; a debug build still passes the exception through, since during
+development the only person listening is you.
+
 ### Testing, without a device
 
 ```dart

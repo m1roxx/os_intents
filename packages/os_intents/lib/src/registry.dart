@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:ui';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:os_intents_platform_interface/os_intents_platform_interface.dart';
 
@@ -279,19 +280,62 @@ class OsIntents {
     if (binding == null) {
       // The native side holds a compile-time list of intents; a miss here means
       // the generated Swift/Kotlin is newer than the Dart half.
-      return {
-        'kind': 'error',
-        'message':
-            'No handler registered for intent "$id". Re-run build_runner so '
-            'the Dart registry matches the generated native code.',
-      };
+      const advice =
+          'Re-run build_runner so the Dart registry matches the generated '
+          'native code.';
+      debugPrint('os_intents: no handler registered for intent "$id". $advice');
+      return _unexpected('No handler registered for intent "$id". $advice');
     }
     try {
       final result = await binding.invoke(args);
       return result.toWire();
     } catch (e, st) {
       debugPrint('os_intents: handler "$id" threw: $e\n$st');
-      return {'kind': 'error', 'message': '$e'};
+      return _unexpected('$e');
     }
   }
+
+  /// The wire form of "this went wrong in a way nobody planned for".
+  ///
+  /// [developerMessage] is written for whoever wrote the handler; what the OS
+  /// gets is [unexpectedErrorMessage]. Siri reads the message out, Shortcuts
+  /// puts it in a red box and an assistant repeats it, so an exception's
+  /// `toString()` — which routinely carries an identifier, a path or a row
+  /// from somebody's database — is not a thing to hand over. A handler that
+  /// has something useful to say says it with `IntentResult.failure`, which is
+  /// passed through untouched.
+  ///
+  /// The detail is not lost: the caller has already printed it, and in a debug
+  /// build it is sent on as well, since during development the whole point of
+  /// the message is to name what broke.
+  static Map<String, Object?> _unexpected(String developerMessage) {
+    return {
+      'kind': 'error',
+      'message': debugIncludeErrorDetail
+          ? developerMessage
+          : unexpectedErrorMessage,
+    };
+  }
+
+  /// What the system is told when a handler throws.
+  ///
+  /// Deliberately says nothing: an unhandled exception is by definition a case
+  /// nobody wrote a sentence for. Set it once from `main()` to localise it, or
+  /// return `IntentResult.failure` from the handler to say something specific
+  /// — that text is the handler's own and reaches the user unchanged.
+  ///
+  /// One limitation, stated rather than hidden: a headless invocation runs in
+  /// an isolate that never calls `main()`, so a value set there does not reach
+  /// it and a background handler that throws falls back to the English
+  /// default. `IntentResult.failure` has no such gap — it is a value the
+  /// handler returns, in whatever isolate it is running — which is the other
+  /// reason to prefer it for anything a user was meant to read.
+  static String unexpectedErrorMessage = 'The action could not be completed.';
+
+  /// Whether the real exception text reaches the OS as well as the log.
+  ///
+  /// True in a debug build, where the only reader is the person who wrote the
+  /// handler and an anonymous failure is a worse bug report than a stack
+  /// trace. False in release, where the reader is a user.
+  static bool debugIncludeErrorDetail = kDebugMode;
 }

@@ -156,7 +156,7 @@ they need neither Xcode nor the Android SDK to run.
 
 ## What a handler can answer with
 
-Three shapes, and the generated code acts on all three:
+Five shapes, and the generated code acts on all of them:
 
 | | |
 |---|---|
@@ -164,6 +164,7 @@ Three shapes, and the generated code acts on all three:
 | `IntentResult.dialog(spoken)` | succeeded, and Siri speaks it |
 | `IntentResult.snippet(spec)` | succeeded, with a card — needs `showsSnippet: true` |
 | `IntentResult.value(x)` | succeeded, handing a value to the next Shortcut step — needs `returns:` |
+| `IntentResult.failure(message)` | did not succeed, and this is what the user is told |
 
 `returns:` carries the type because Swift fixes `perform()`'s return type at
 compile time and `value(Object)` is untyped in Dart: `ReturnsValue<T>` has to
@@ -171,6 +172,34 @@ be known when the code is generated, not when the handler runs. `String`,
 `int`, `double`, `bool` and `DateTime`; anything else is refused by the
 generator rather than compiled into Swift that will not build. iOS only — on
 Android an AppFunction answers with a fixed reply object.
+
+### What a failure says, and what it does not
+
+A failure crosses the wire as its own kind and both bridges turn it into a
+thrown error carrying the message — which is how App Intents and AppFunctions
+each report an action that did not work, so the handler's sentence is what the
+user hears.
+
+The rule that made it necessary: **an exception's text is not shown to
+anybody.** A handler that throws is reported as *The action could not be
+completed*, and the real message is logged instead. `toString()` routinely
+carries an identifier, a path or a row out of somebody's database, and Siri
+reads out whatever it is given — the earlier behaviour handed it straight over.
+`OsIntents.unexpectedErrorMessage` replaces that fallback, for localisation;
+`OsIntents.debugIncludeErrorDetail` (true in a debug build) sends the exception
+through anyway, since during development the only reader is whoever wrote the
+handler.
+
+A published static answer can be a failure too. The generated code reads it
+through `staticOutcome` on both platforms, which throws rather than returning a
+result whose spoken text happens to be empty.
+
+**How far this is verified:** the wire format is unit-tested from the Dart
+side, and the generated Swift that reads it back is type-checked against the
+real plugin module by `swift_compiles_test`. What has never been observed is
+the last inch — Siri or Shortcuts putting the message in front of a person.
+Provoking one on a device means a handler that fails on purpose, which is easy;
+watching the system render it is the part nothing here has done yet.
 
 Two more were modelled in Dart before anything was wired to them, and are
 **not** in this release. The generated `perform()` did not branch on the result

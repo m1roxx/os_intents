@@ -1,5 +1,29 @@
 ## Unreleased
 
+### `IntentResult.failure`, and an exception no longer reaching the user
+
+A handler can now say why it could not run:
+
+```dart
+if (!await auth.isSignedIn) {
+  return IntentResult.failure('Sign in to add tasks.');
+}
+```
+
+Both platforms report it the way they report any failed action — a thrown
+error carrying the message — so the sentence written here is the one the user
+hears.
+
+**Behaviour change, and the reason this was added.** An unhandled exception
+used to cross as its own `toString()`, and the system reads that out: `Bad
+state: no auth token for alice@example.com` was a thing Siri could say. A
+handler that throws is now reported as *The action could not be completed*,
+with the real message logged instead. `OsIntents.unexpectedErrorMessage`
+replaces that fallback — set it from `main()` to localise it — and
+`OsIntents.debugIncludeErrorDetail`, true in a debug build, still passes the
+exception through, since during development the only reader is whoever wrote
+the handler.
+
 ### A test surface beyond the harness
 
 `package:os_intents/testing.dart` and `FakeOsIntentsPlatform`. Everything the

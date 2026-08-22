@@ -453,10 +453,13 @@ enum OsIntentsFiles {
         '    // Execution.static_: answered from stored state, with no',
       );
       b.writeln('    // Dart engine started.');
+      // `staticOutcome` rather than the raw stored map: a published
+      // IntentResult.failure has to be reported here exactly as it would be on
+      // the invoking path, and reading `spoken` alone turned one into an empty
+      // dialog that claimed success.
       b.writeln(
-        '    if let stored = OsIntentsBridge.shared.staticResult(for: ${_str(i.id)}) {',
+        '    if let outcome = try OsIntentsBridge.shared.staticOutcome(for: ${_str(i.id)}) {',
       );
-      b.writeln('      let outcome = IntentOutcome(wire: stored)');
       b.writeln('      return ${_dialogReturn(i, 'outcome.spoken ?? ""')}');
       b.writeln('    }');
       b.writeln(

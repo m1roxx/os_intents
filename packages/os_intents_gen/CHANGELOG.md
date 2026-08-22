@@ -1,3 +1,10 @@
+## Unreleased
+
+The `Execution.static_` path reads the store through `staticOutcome` on both
+platforms instead of pulling `spoken` out of the raw stored map, so a published
+`IntentResult.failure` is reported as a failure rather than rendered as an
+empty dialog. Needs `os_intents_ios` / `os_intents_android` from this release.
+
 ## 0.2.1
 
 Documentation only. The install snippet on the package page still named

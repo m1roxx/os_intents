@@ -19,13 +19,32 @@ data class IntentOutcome(
     val kind: String,
     val spoken: String?,
     val snippet: Map<String, Any?>?,
+    /** Why the action did not succeed, when it did not. */
+    val message: String? = null,
 ) {
+    /**
+     * What the user should be told, or null when the action succeeded.
+     *
+     * Two kinds arrive here and both end the same way. `failure` is a sentence
+     * the handler wrote for this situation; `error` is an exception nobody
+     * planned for, which the Dart side has already replaced with a fixed line
+     * rather than letting `toString()` reach the user. Telling them apart
+     * matters to the log, not to the person listening.
+     */
+    val failureMessage: String?
+        get() = if (kind == "failure" || kind == "error") {
+            message ?: "The action could not be completed."
+        } else {
+            null
+        }
+
     companion object {
         @Suppress("UNCHECKED_CAST")
         fun fromWire(wire: Map<*, *>): IntentOutcome = IntentOutcome(
             kind = wire["kind"] as? String ?: "done",
             spoken = wire["spoken"] as? String ?: wire["displayed"] as? String,
             snippet = wire["spec"] as? Map<String, Any?>,
+            message = wire["message"] as? String,
         )
     }
 }
@@ -112,6 +131,26 @@ object OsIntentsBridge {
         }
     }
 
+    /**
+     * The stored answer for a static intent, as an outcome.
+     *
+     * Throws when what was published is a failure, so the static path reports
+     * one exactly as [invoke] does. An app that publishes
+     * `IntentResult.failure("Sign in to see this")` means it to be said, not
+     * swallowed and answered with an empty reply — which is what reading
+     * `spoken` alone did.
+     *
+     * Null means nothing has been published yet; the caller falls back to
+     * running the handler.
+     */
+    @Throws(OsIntentsException::class)
+    fun staticOutcome(context: Context, id: String): IntentOutcome? {
+        val wire = staticResult(context, id) ?: return null
+        val outcome = IntentOutcome.fromWire(wire)
+        outcome.failureMessage?.let { throw OsIntentsException(it) }
+        return outcome
+    }
+
     /** Recursively converts a decoded method-channel map into JSON. */
     private fun toJson(value: Any?): Any = when (value) {
         null, JSONObject.NULL -> JSONObject.NULL
@@ -194,10 +233,9 @@ object OsIntentsBridge {
         }
 
         val wire = withTimeout(invokeTimeoutMs) { reply.await() }
-        if (wire["kind"] == "error") {
-            throw OsIntentsException(wire["message"] as? String ?: "unknown")
-        }
-        return IntentOutcome.fromWire(wire)
+        val outcome = IntentOutcome.fromWire(wire)
+        outcome.failureMessage?.let { throw OsIntentsException(it) }
+        return outcome
     }
 
     /** Brings the engine up if needed and resolves once Dart has registered. */

@@ -53,8 +53,7 @@ struct DueTodayOsIntent: AppIntent {
   func perform() async throws -> some IntentResult & ProvidesDialog & ShowsSnippetView {
     // Execution.static_: answered from stored state, with no
     // Dart engine started.
-    if let stored = OsIntentsBridge.shared.staticResult(for: "dueToday") {
-      let outcome = IntentOutcome(wire: stored)
+    if let outcome = try OsIntentsBridge.shared.staticOutcome(for: "dueToday") {
       return .result(dialog: IntentDialog(stringLiteral: outcome.spoken ?? ""), view: OsIntentsSnippetView(
         wire: outcome.snippet,
         button: OsIntentsSnippetActions.builder

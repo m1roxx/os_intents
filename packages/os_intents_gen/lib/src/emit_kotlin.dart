@@ -168,14 +168,19 @@ class KotlinEmitter {
       // without starting an isolate. Falls through when nothing was published
       // yet — usually a first run, before publishStatic has been called — and
       // running the handler beats answering with silence.
+      //
+      // `staticOutcome` rather than the raw stored map: a published
+      // IntentResult.failure has to be reported here exactly as it would be on
+      // the invoking path, and reading `spoken` alone turned one into an empty
+      // reply that claimed success.
       b
-        ..writeln('        val stored = OsIntentsBridge.staticResult(')
+        ..writeln('        val stored = OsIntentsBridge.staticOutcome(')
         ..writeln('            applicationContext,')
         ..writeln('            "${i.id}",')
         ..writeln('        )')
         ..writeln('        if (stored != null) {')
         ..writeln(
-          '            return OsIntentsReply(spoken = stored["spoken"] as? String ?: "")',
+          '            return OsIntentsReply(spoken = stored.spoken ?: "")',
         )
         ..writeln('        }');
     }

@@ -4,12 +4,14 @@ import 'wire.dart';
 
 /// What a handler hands back to the system.
 ///
-/// Every shape here is one the generated native code actually acts on. Three
-/// others were modelled before they were wired — a returned value, a
-/// confirmation prompt, and a request to open the app — and are not in this
-/// release, because a factory whose name promises something the system never
-/// does is worse than its absence. What each needs is in
-/// `docs/verified.md`; they will come back as additions, not as replacements.
+/// Every shape here is one the generated native code actually acts on. Two
+/// others were modelled before they were wired — a confirmation prompt and a
+/// request to open the app — and are in neither this release nor any later
+/// one, because a factory whose name promises something the system never does
+/// is worse than its absence. Both turned out to be compile-time properties of
+/// the action rather than answers a handler can give, and live on the
+/// annotation instead: `confirmBeforeRunning` and `execution`.
+/// `docs/verified.md` has the reasoning.
 @immutable
 sealed class IntentResult {
   const IntentResult();
@@ -37,6 +39,31 @@ sealed class IntentResult {
   /// says so rather than letting it happen quietly.
   const factory IntentResult.value(Object value, {String? spoken}) =
       ValueResult;
+
+  /// Did not succeed, and [message] is what the user is told.
+  ///
+  /// The one shape here that is not a success, and the reason it exists is
+  /// that the alternative is worse: a handler that throws hands the system
+  /// whatever `toString()` says, so `Bad state: no auth token for
+  /// alice@example.com` is what Siri reads out. An unhandled exception is
+  /// therefore reported as a fixed, uninformative sentence, and this is how a
+  /// handler says something useful instead.
+  ///
+  /// ```dart
+  /// if (!await repo.isSignedIn) {
+  ///   return IntentResult.failure('Sign in to add tasks.');
+  /// }
+  /// ```
+  ///
+  /// Write it for the person hearing it: it reaches the user through Siri,
+  /// Shortcuts or an assistant, and nothing else sees it. Both platforms
+  /// surface it the same way — as a failed action carrying this text — so an
+  /// action that cannot run reads as an explanation rather than as a crash.
+  ///
+  /// Localise it in Dart. Unlike a title or a prompt, this string is chosen
+  /// while the handler runs, so `sync --l10n` cannot key it — nothing knows it
+  /// exists until it is returned.
+  const factory IntentResult.failure(String message) = FailureResult;
 
   Map<String, Object?> toWire();
 }
@@ -73,6 +100,17 @@ final class ValueResult extends IntentResult {
     'value': value,
     'spoken': spoken,
   };
+}
+
+final class FailureResult extends IntentResult {
+  const FailureResult(this.message);
+
+  /// What the user is told. Not a log line — this is the whole of what the
+  /// system shows.
+  final String message;
+
+  @override
+  Map<String, Object?> toWire() => {'kind': 'failure', 'message': message};
 }
 
 final class SnippetResult extends IntentResult {

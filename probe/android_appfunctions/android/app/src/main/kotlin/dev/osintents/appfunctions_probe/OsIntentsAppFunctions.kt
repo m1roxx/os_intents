@@ -74,12 +74,12 @@ abstract class BaseOsIntentsAppFunctionService : AppFunctionService() {
      */
     @AppFunction(isDescribedByKDoc = true)
     suspend fun dueToday(params: DueTodayParams): OsIntentsReply {
-        val stored = OsIntentsBridge.staticResult(
+        val stored = OsIntentsBridge.staticOutcome(
             applicationContext,
             "dueToday",
         )
         if (stored != null) {
-            return OsIntentsReply(spoken = stored["spoken"] as? String ?: "")
+            return OsIntentsReply(spoken = stored.spoken ?: "")
         }
         val outcome = OsIntentsBridge.invoke(
             context = applicationContext,

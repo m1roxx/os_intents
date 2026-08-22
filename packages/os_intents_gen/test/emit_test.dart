@@ -176,7 +176,7 @@ void main() {
       final out = intentsFor(
         manifest(intents: [intent(execution: ExecutionMode.static_)]),
       );
-      expect(out, contains('staticResult(for: "addTask")'));
+      expect(out, contains('staticOutcome(for: "addTask")'));
       // Never the plain foreground path: that would need the app on screen,
       // which defeats the point of a static answer.
       expect(out, isNot(contains('shared.invoke(')));
@@ -825,8 +825,7 @@ void main() {
       final out = intentsFor(
         manifest(intents: [snippetIntent(execution: ExecutionMode.static_)]),
       );
-      expect(out, contains('staticResult(for: "dueToday")'));
-      expect(out, contains('let outcome = IntentOutcome(wire: stored)'));
+      expect(out, contains('staticOutcome(for: "dueToday")'));
       expect(
         out,
         allOf(

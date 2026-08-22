@@ -119,10 +119,11 @@ public final class OsIntentsBackgroundEngine: @unchecked Sendable {
       }
     }
 
-    if wire["kind"] as? String == "error" {
-      throw OsIntentsError.handlerFailed(wire["message"] as? String ?? "unknown")
+    let outcome = IntentOutcome(wire: wire)
+    if let message = outcome.failureMessage {
+      throw OsIntentsError.handlerFailed(message)
     }
-    return IntentOutcome(wire: wire)
+    return outcome
   }
 
   // MARK: - Lifecycle

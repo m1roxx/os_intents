@@ -1,3 +1,11 @@
+## Unreleased
+
+The Kotlin half of the same change as `os_intents_ios`. `IntentOutcome` gained
+`message` and `failureMessage`, `invoke` throws `OsIntentsException` for a
+failed action however it was reported, and `staticOutcome` — what generated
+code now calls on the static path — does the same for a published
+`IntentResult.failure`.
+
 ## 0.2.0
 
 ### Dynamic shortcuts

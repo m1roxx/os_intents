@@ -70,13 +70,13 @@ void main() {
       final out = serviceFor([
         intent(id: 'dueToday', execution: ExecutionMode.static_),
       ]);
-      expect(out, contains('OsIntentsBridge.staticResult('));
+      expect(out, contains('OsIntentsBridge.staticOutcome('));
       expect(out, contains('if (stored != null) {'));
       // And still falls through: nothing published yet is a first run, where
       // running the handler beats answering with silence.
       expect(out, contains('OsIntentsBridge.invoke('));
       expect(
-        out.indexOf('staticResult('),
+        out.indexOf('staticOutcome('),
         lessThan(out.indexOf('OsIntentsBridge.invoke(')),
       );
     });
@@ -86,7 +86,7 @@ void main() {
         serviceFor([
           intent(id: 'addTask', execution: ExecutionMode.background),
         ]),
-        isNot(contains('staticResult(')),
+        isNot(contains('staticOutcome(')),
       );
     });
 

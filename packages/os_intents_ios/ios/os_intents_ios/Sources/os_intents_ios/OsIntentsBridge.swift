@@ -32,11 +32,27 @@ public struct IntentOutcome {
   /// double succeeds and silently truncates.
   public let value: Any?
 
+  /// Why the action did not succeed, when it did not.
+  public let message: String?
+
   public init(wire: [String: Any]) {
     kind = wire["kind"] as? String ?? "done"
     spoken = wire["spoken"] as? String ?? wire["displayed"] as? String
     snippet = wire["spec"] as? [String: Any]
     value = wire["value"]
+    message = wire["message"] as? String
+  }
+
+  /// What the user should be told, or nil when the action succeeded.
+  ///
+  /// Two kinds arrive here and both end the same way. `failure` is a sentence
+  /// the handler wrote for this situation; `error` is an exception nobody
+  /// planned for, which the Dart side has already replaced with a fixed line
+  /// rather than letting `toString()` reach the user. Telling them apart
+  /// matters to the log, not to the person listening.
+  public var failureMessage: String? {
+    guard kind == "failure" || kind == "error" else { return nil }
+    return message ?? "The action could not be completed."
   }
 
   public var stringValue: String? { value as? String }
@@ -313,10 +329,11 @@ public final class OsIntentsBridge: @unchecked Sendable {
       }
     }
 
-    if wire["kind"] as? String == "error" {
-      throw OsIntentsError.handlerFailed(wire["message"] as? String ?? "unknown")
+    let outcome = IntentOutcome(wire: wire)
+    if let message = outcome.failureMessage {
+      throw OsIntentsError.handlerFailed(message)
     }
-    return IntentOutcome(wire: wire)
+    return outcome
   }
 
   /// The whole stored result for an `Execution.static_` intent.
@@ -329,6 +346,25 @@ public final class OsIntentsBridge: @unchecked Sendable {
   public func staticResult(for id: String) -> [String: Any]? {
     let values = Self.staticStore.dictionary(forKey: Self.staticKey)
     return values?[id] as? [String: Any]
+  }
+
+  /// The stored answer for an `Execution.static_` intent, as an outcome.
+  ///
+  /// Throws when what was published is a failure, so the static path reports
+  /// one exactly as the invoking path does. An app that publishes
+  /// `IntentResult.failure("Sign in to see this")` means it to be said, not
+  /// swallowed and rendered as an empty dialog — which is what reading
+  /// `spoken` alone did.
+  ///
+  /// Nil means nothing has been published yet; the caller falls back to
+  /// running the handler.
+  public func staticOutcome(for id: String) throws -> IntentOutcome? {
+    guard let wire = staticResult(for: id) else { return nil }
+    let outcome = IntentOutcome(wire: wire)
+    if let message = outcome.failureMessage {
+      throw OsIntentsError.handlerFailed(message)
+    }
+    return outcome
   }
 
   public func staticValue(for id: String) -> String? {
