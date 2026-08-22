@@ -16,6 +16,7 @@
       "systemImageName": "plus.circle",
       "showsInSpotlight": true,
       "showsSnippet": false,
+      "providesDialog": true,
       "androidShortcut": true,
       "params": [
         {
@@ -58,6 +59,7 @@
       "systemImageName": "calendar",
       "showsInSpotlight": true,
       "showsSnippet": true,
+      "providesDialog": true,
       "androidShortcut": true,
       "params": []
     },
@@ -71,6 +73,7 @@
       "systemImageName": "figure.run",
       "showsInSpotlight": true,
       "showsSnippet": false,
+      "providesDialog": true,
       "androidShortcut": true,
       "params": [
         {
@@ -109,6 +112,7 @@
       "execution": "background",
       "showsInSpotlight": true,
       "showsSnippet": false,
+      "providesDialog": true,
       "returnType": "int_",
       "androidShortcut": true,
       "params": []
@@ -122,6 +126,7 @@
       "execution": "background",
       "showsInSpotlight": true,
       "showsSnippet": false,
+      "providesDialog": true,
       "confirmBeforeRunning": "Mark this task as done?",
       "androidShortcut": true,
       "params": [

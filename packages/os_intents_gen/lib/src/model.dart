@@ -313,6 +313,7 @@ class IntentSpec {
     this.systemImageName,
     this.showsInSpotlight = true,
     this.showsSnippet = false,
+    this.providesDialog = true,
     this.confirmBeforeRunning,
     this.returnType,
     this.androidShortcut = true,
@@ -329,6 +330,10 @@ class IntentSpec {
   final String? systemImageName;
   final bool showsInSpotlight;
   final bool showsSnippet;
+
+  /// Whether the generated `perform()` declares `ProvidesDialog` and attaches
+  /// a dialog to its `.result(...)`.
+  final bool providesDialog;
 
   /// Prompt the system shows before running anything, when set.
   ///
@@ -503,6 +508,7 @@ class IntentSpec {
     if (systemImageName != null) 'systemImageName': systemImageName,
     'showsInSpotlight': showsInSpotlight,
     'showsSnippet': showsSnippet,
+    'providesDialog': providesDialog,
     if (confirmBeforeRunning != null)
       'confirmBeforeRunning': confirmBeforeRunning,
     if (returnType != null) 'returnType': returnType!.name,
@@ -521,6 +527,7 @@ class IntentSpec {
     systemImageName: j['systemImageName'] as String?,
     showsInSpotlight: j['showsInSpotlight'] as bool? ?? true,
     showsSnippet: j['showsSnippet'] as bool? ?? false,
+    providesDialog: j['providesDialog'] as bool? ?? true,
     confirmBeforeRunning: j['confirmBeforeRunning'] as String?,
     returnType: switch (j['returnType']) {
       final String name => ParamType.values.byName(name),

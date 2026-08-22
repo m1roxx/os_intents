@@ -5,6 +5,23 @@ platforms instead of pulling `spoken` out of the raw stored map, so a published
 `IntentResult.failure` is reported as a failure rather than rendered as an
 empty dialog. Needs `os_intents_ios` / `os_intents_android` from this release.
 
+### `providesDialog` on `@AppIntent`
+
+The Swift emitter always declared `ProvidesDialog` on `perform()`'s return
+type and always called `.result(dialog: IntentDialog(stringLiteral:
+outcome.spoken ?? ""))`, even for a handler that only ever returns
+`IntentResult.done()` — so "nothing to say" still generated an empty dialog
+rather than the bare `.result()` its own doc comment promised.
+
+`IntentSpec.providesDialog` (from `@AppIntent(providesDialog: false)`) now
+gates both: `ProvidesDialog` is dropped from `resultType`, and
+`_dialogReturn` drops the `dialog:` argument, matching the return type it
+declares. Defaults to `true`, so the emitted Swift for every existing intent
+is unchanged.
+
+iOS-only by nature — Android's generated reply always speaks via `spoken`,
+with no equivalent to opt out of — so the Kotlin emitter is untouched.
+
 ## 0.2.1
 
 Documentation only. The install snippet on the package page still named

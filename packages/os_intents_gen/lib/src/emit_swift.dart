@@ -393,9 +393,16 @@ enum OsIntentsFiles {
     final resultType = [
       'some IntentResult',
       if (i.returnType case final r?) 'ReturnsValue<${r.swift}>',
-      'ProvidesDialog',
+      if (i.providesDialog) 'ProvidesDialog',
       if (i.showsSnippet) 'ShowsSnippetView',
     ].join(' & ');
+
+    // Nothing below reads the outcome when the intent neither speaks, nor
+    // returns a value, nor draws a card — and Swift warns about an unused
+    // binding, which `swift_compiles_test` treats as a failure.
+    final readsOutcome =
+        i.providesDialog || i.returnType != null || i.showsSnippet;
+    final outcome = readsOutcome ? 'outcome' : '_';
 
     b.writeln('@available${_at('16.0')}');
     b.writeln('struct ${i.swiftTypeName}: AppIntent {');
@@ -457,8 +464,12 @@ enum OsIntentsFiles {
       // IntentResult.failure has to be reported here exactly as it would be on
       // the invoking path, and reading `spoken` alone turned one into an empty
       // dialog that claimed success.
+      // `if let _ =` is itself a warning; with nothing to bind, the question
+      // is only whether anything was published at all.
       b.writeln(
-        '    if let outcome = try OsIntentsBridge.shared.staticOutcome(for: ${_str(i.id)}) {',
+        readsOutcome
+            ? '    if let outcome = try OsIntentsBridge.shared.staticOutcome(for: ${_str(i.id)}) {'
+            : '    if try OsIntentsBridge.shared.staticOutcome(for: ${_str(i.id)}) != nil {',
       );
       b.writeln('      return ${_dialogReturn(i, 'outcome.spoken ?? ""')}');
       b.writeln('    }');
@@ -472,7 +483,7 @@ enum OsIntentsFiles {
         '    // running the handler rather than answering with silence.',
       );
       b.writeln(
-        '    let outcome = try await OsIntentsBridge.shared.invokeBackground(',
+        '    let $outcome = try await OsIntentsBridge.shared.invokeBackground(',
       );
       b.writeln('      id: ${_str(i.id)},');
       b.writeln('      args: [:]');
@@ -485,7 +496,7 @@ enum OsIntentsFiles {
       final method = i.execution == ExecutionMode.background
           ? 'invokeBackground'
           : 'invoke';
-      b.writeln('    let outcome = try await OsIntentsBridge.shared.$method(');
+      b.writeln('    let $outcome = try await OsIntentsBridge.shared.$method(');
       b.writeln('      id: ${_str(i.id)},');
       if (i.params.isEmpty) {
         b.writeln('      args: [:]');
@@ -540,13 +551,15 @@ enum OsIntentsFiles {
 
   /// Builds the `return .result(...)` line.
   ///
-  /// The view argument only appears for intents that declared showsSnippet,
-  /// because the presence of `ShowsSnippetView` in the return type and the
-  /// presence of `view:` here have to agree.
+  /// The `dialog:` argument only appears for intents that declared
+  /// `providesDialog` (the default), because the presence of `ProvidesDialog`
+  /// in the return type and the presence of `dialog:` here have to agree. The
+  /// view argument only appears for intents that declared showsSnippet, for
+  /// the same reason with `ShowsSnippetView`.
   String _dialogReturn(IntentSpec i, String spoken, {String? snippet}) {
     final args = <String>[
       if (i.returnType case final r?) 'value: ${_valueExpr(r)}',
-      'dialog: IntentDialog(stringLiteral: $spoken)',
+      if (i.providesDialog) 'dialog: IntentDialog(stringLiteral: $spoken)',
       if (i.showsSnippet)
         // The button builder is handed in rather than looked up, because it is
         // generated code and this is generated code: the plugin's view cannot

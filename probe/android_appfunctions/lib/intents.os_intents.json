@@ -14,6 +14,7 @@
       "execution": "background",
       "showsInSpotlight": true,
       "showsSnippet": false,
+      "providesDialog": true,
       "androidShortcut": true,
       "androidCapability": "actions.intent.CREATE_TASK",
       "params": [
@@ -41,6 +42,7 @@
       "execution": "static",
       "showsInSpotlight": true,
       "showsSnippet": false,
+      "providesDialog": true,
       "androidShortcut": true,
       "params": []
     },
@@ -52,6 +54,7 @@
       "execution": "foreground",
       "showsInSpotlight": true,
       "showsSnippet": false,
+      "providesDialog": true,
       "androidShortcut": true,
       "params": []
     }
