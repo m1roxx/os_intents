@@ -1,4 +1,4 @@
-## Unreleased
+## 0.3.0
 
 A failed action is now reported as one. `IntentOutcome` carries the `message`
 a handler failed with and answers `failureMessage`; `invoke`, the background

@@ -7,7 +7,7 @@ does the rest.
 ```yaml
 dev_dependencies:
   build_runner: ^2.7.0
-  os_intents_gen: ^0.2.0
+  os_intents_gen: ^0.3.0
 ```
 
 ```bash

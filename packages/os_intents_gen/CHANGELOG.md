@@ -1,4 +1,4 @@
-## Unreleased
+## 0.3.0
 
 `build_runner: ^2.7.0`, up from `^2.4.13`. 2.7 removed
 `--delete-conflicting-outputs` and the prompt it suppressed, so the flag is

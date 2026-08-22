@@ -1,4 +1,4 @@
-## Unreleased
+## 0.3.0
 
 ### `IntentResult.failure`, and an exception no longer reaching the user
 

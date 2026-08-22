@@ -1,4 +1,4 @@
-## Unreleased
+## 0.3.0
 
 The Kotlin half of the same change as `os_intents_ios`. `IntentOutcome` gained
 `message` and `failureMessage`, `invoke` throws `OsIntentsException` for a

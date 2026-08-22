@@ -43,12 +43,12 @@ Runner[91295] OSINTENTS_HOST intent=addTask process=Runner uiEngine=yes
 
 ```yaml
 dependencies:
-  os_intents: ^0.2.0
+  os_intents: ^0.3.0
 
 dev_dependencies:
   build_runner: ^2.7.0
-  os_intents_gen: ^0.2.0   # the builder
-  os_intents_cli: ^0.2.0   # carries the result into ios/ and android/
+  os_intents_gen: ^0.3.0   # the builder
+  os_intents_cli: ^0.3.0   # carries the result into ios/ and android/
 ```
 
 ## Declare an action

@@ -1,4 +1,4 @@
-## Unreleased
+## 0.3.0
 
 `sync --check` says "generated sources are up to date" rather than "generated
 Swift": with `--android` in a project that has no Apple platform, everything it

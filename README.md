@@ -23,7 +23,7 @@ foreground — measured, not assumed:
 Runner[91295] OSINTENTS_HOST intent=addTask process=Runner uiEngine=yes
 ```
 
-> **Status: pre-alpha, published at 0.2.0.** iOS, macOS and Android work end to
+> **Status: pre-alpha, published at 0.3.0.** iOS, macOS and Android work end to
 > end; iOS and Android are verified on a device by the two harnesses in
 > [`probe/`](probe/), macOS from a blank `flutter create` by
 > [`run_cold_start.sh`](probe/run_cold_start.sh). No real user's app has shipped
