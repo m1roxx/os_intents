@@ -386,7 +386,7 @@ An enum parameter is confirmed in the built bundle, not only in the emitters:
 
 ## Health
 
-302 tests — 16 in `os_intents`, 162 in `os_intents_gen`, 124 in `os_intents_cli` —
+325 tests — 39 in `os_intents`, 162 in `os_intents_gen`, 124 in `os_intents_cli` —
 `flutter analyze` clean across the workspace, the example app builds for iOS, the
 probe app builds for Android.
 

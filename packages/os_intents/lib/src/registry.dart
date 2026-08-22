@@ -68,6 +68,16 @@ class OsIntents {
     return i;
   }
 
+  /// Forgets the installed registry.
+  ///
+  /// For tests: `install` keeps a static instance, so a second test would
+  /// otherwise dispatch through the first one's handlers — which answer, so
+  /// the failure reads as a wrong result rather than as stale state.
+  /// `FakeOsIntentsPlatform.install()` calls this for you.
+  static void debugReset() {
+    _instance = null;
+  }
+
   /// Registers the generated handlers and starts listening for invocations.
   ///
   /// Call from `main()` before `runApp`.

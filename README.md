@@ -150,6 +150,37 @@ The same types can be returned with `returns:`, except `Measurement` — a bare
 `Type` has nowhere to put a dimension, and the generator refuses it rather than
 emitting Swift that will not build.
 
+### Testing, without a device
+
+```dart
+final harness = IntentHarness($osIntentsRegistry);
+
+expect(await harness.invoke('addTask', {'title': 'Buy milk'}),
+    isA<DialogResult>());
+expect(harness.registeredIds, ['addTask', 'dueToday']);   // renames fail CI
+expect(await harness.entitiesMatching('Task', 'milk'), isNotEmpty);
+```
+
+That runs handlers and entity queries. For everything else the package
+offers — donations, static answers, launcher shortcuts — there is a fake
+platform, because without one the platform interface answers `false` and an
+empty list to keep a plugin-less build working, so the test passes whether or
+not your code did anything:
+
+```dart
+import 'package:os_intents/testing.dart';
+
+final platform = FakeOsIntentsPlatform.install();
+await OsIntents.install($osIntentsRegistry);
+
+await completeTask('t-1');
+expect(platform.donations.single.id, 'completeTask');
+```
+
+`platform.invokeIntent('addTask', args: {...})` goes the way the OS does —
+through the dispatcher, so what comes back is the wire map the system would
+have been handed, error handling and all.
+
 ### Shipping in more than one language
 
 ```bash

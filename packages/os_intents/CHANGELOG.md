@@ -1,3 +1,21 @@
+## Unreleased
+
+### A test surface beyond the harness
+
+`package:os_intents/testing.dart` and `FakeOsIntentsPlatform`. Everything the
+package offers past running a handler — `donate`, `publishStatic`,
+`pushShortcut` and the rest — goes through the platform, whose default
+implementation answers `false` and an empty list so a plugin-less build keeps
+working. A test of code that donates therefore passed whether or not it
+donated. The fake records what it was given, in wire form, and can drive an
+invocation the way the OS does, through the installed dispatcher.
+
+`IntentHarness` gained `entityTypes`, `entitiesByIds`, `entitiesMatching` and
+`suggestedEntities`: an `@EntityQuery` runs before any handler does, and
+nothing in a `flutter test` could reach one. `OsIntents.debugReset()` forgets
+the installed registry so a second test does not dispatch through the first
+one's handlers.
+
 ## 0.2.1
 
 Documentation only. The install snippet on the package page still named

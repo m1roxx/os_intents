@@ -34,4 +34,46 @@ class IntentHarness {
     }
     return binding.invoke(args);
   }
+
+  /// Entity types this library declared an `@EntityQuery` for, sorted.
+  List<String> get entityTypes => _registry.entities.keys.toList()..sort();
+
+  /// Runs an `@EntityQuery`'s `byIds`, as the system does when it turns an
+  /// identifier a shortcut stored back into one of your objects.
+  ///
+  /// The three query methods answer in wire form — a list of flattened maps —
+  /// rather than as your entity class, because that is what crosses to the
+  /// generated native code. Asserting on these keys is the point: they are the
+  /// ones the generated Swift reads, and nothing else in a `flutter test` can
+  /// see them.
+  Future<List<Map<String, Object?>>> entitiesByIds(
+    String type,
+    List<String> ids,
+  ) => _entities(type).byIds(ids);
+
+  /// Runs an `@EntityQuery`'s `matching` — what turns "mark **Buy milk** as
+  /// done" into one of your objects.
+  Future<List<Map<String, Object?>>> entitiesMatching(
+    String type,
+    String query,
+  ) => _entities(type).matching(query);
+
+  /// Runs an `@EntityQuery`'s `suggested`, which is what fills the picker in
+  /// the Shortcuts editor.
+  Future<List<Map<String, Object?>>> suggestedEntities(String type) =>
+      _entities(type).suggested();
+
+  EntityBinding _entities(String type) {
+    final binding = _registry.entities[type];
+    if (binding == null) {
+      throw ArgumentError.value(
+        type,
+        'type',
+        entityTypes.isEmpty
+            ? 'no entity has an @EntityQuery in this registry'
+            : 'has no @EntityQuery. Known types: ${entityTypes.join(', ')}',
+      );
+    }
+    return binding;
+  }
 }

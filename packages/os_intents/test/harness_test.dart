@@ -2,24 +2,40 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:os_intents/os_intents.dart';
 
 /// Stands in for what `os_intents_gen` will emit.
-final registry = IntentRegistry({
-  'addTask': IntentBinding(
-    id: 'addTask',
-    invoke: (args) async {
-      final title = args['title'] as String?;
-      if (title == null || title.isEmpty) {
-        throw ArgumentError('title is required');
-      }
-      return IntentResult.dialog('Added "$title"');
-    },
-  ),
-  'dueToday': IntentBinding(
-    id: 'dueToday',
-    invoke: (_) async => const IntentResult.snippet(
-      SnippetSpec(title: 'Due today', subtitle: '3 tasks'),
+final registry = IntentRegistry(
+  {
+    'addTask': IntentBinding(
+      id: 'addTask',
+      invoke: (args) async {
+        final title = args['title'] as String?;
+        if (title == null || title.isEmpty) {
+          throw ArgumentError('title is required');
+        }
+        return IntentResult.dialog('Added "$title"');
+      },
     ),
-  ),
-});
+    'dueToday': IntentBinding(
+      id: 'dueToday',
+      invoke: (_) async => const IntentResult.snippet(
+        SnippetSpec(title: 'Due today', subtitle: '3 tasks'),
+      ),
+    ),
+  },
+  entities: {
+    'Task': EntityBinding(
+      typeName: 'Task',
+      byIds: (ids) async => [
+        for (final id in ids) {'id': id, 'displayName': 'Task $id'},
+      ],
+      matching: (query) async => [
+        if (query.isNotEmpty) {'id': 't1', 'displayName': 'Buy $query'},
+      ],
+      suggested: () async => [
+        {'id': 't1', 'displayName': 'Buy milk'},
+      ],
+    ),
+  },
+);
 
 void main() {
   late IntentHarness harness;
@@ -56,6 +72,43 @@ void main() {
       () => harness.invoke('addTask', {'title': ''}),
       throwsA(isA<ArgumentError>()),
     );
+  });
+
+  // An entity query runs *before* any handler does — it is what turns "mark
+  // Buy milk as done" into one of the app's objects — and nothing else in a
+  // flutter test can reach one.
+  group('entity queries', () {
+    test('names the types that have a query', () {
+      expect(harness.entityTypes, ['Task']);
+    });
+
+    test('byIds answers in the wire form the generated Swift reads', () async {
+      // Flattened maps, not the entity class: these keys are the contract, and
+      // renaming one breaks resolution at run time with nothing to catch it.
+      expect(await harness.entitiesByIds('Task', ['t1']), [
+        {'id': 't1', 'displayName': 'Task t1'},
+      ]);
+    });
+
+    test('matching and suggested answer too', () async {
+      expect(await harness.entitiesMatching('Task', 'milk'), [
+        {'id': 't1', 'displayName': 'Buy milk'},
+      ]);
+      expect(await harness.suggestedEntities('Task'), hasLength(1));
+    });
+
+    test('a type with no query names the ones that have one', () {
+      expect(
+        () => harness.suggestedEntities('Ghost'),
+        throwsA(
+          isA<ArgumentError>().having(
+            (e) => e.message,
+            'message',
+            contains('Task'),
+          ),
+        ),
+      );
+    });
   });
 
   group('wire format', () {
