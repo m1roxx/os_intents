@@ -102,9 +102,12 @@ class BuildCommand extends Command<int> {
     stdout.writeln('os_intents: build_runner…');
     final process = await Process.start(
       Platform.resolvedExecutable,
-      // Unconditionally: without it build_runner asks, and a prompt nobody is
-      // there to answer is how a CI job hangs rather than fails.
-      ['run', 'build_runner', 'build', '--delete-conflicting-outputs'],
+      // No --delete-conflicting-outputs: build_runner 2.7 removed the prompt
+      // this guarded against and now always deletes, ignoring the flag with a
+      // warning. That guarantee is why the floor below is 2.7.0 — passing the
+      // flag to an older one is what kept a CI job from hanging on a question
+      // nobody was there to answer.
+      ['run', 'build_runner', 'build'],
       workingDirectory: root,
       mode: ProcessStartMode.inheritStdio,
     );
@@ -114,7 +117,7 @@ class BuildCommand extends Command<int> {
         '\nbuild_runner exited with $code, so nothing downstream ran.\n'
         'If it could not be found, the project needs both of these:\n'
         '  dev_dependencies:\n'
-        '    build_runner: ^2.4.13\n'
+        '    build_runner: ^2.7.0\n'
         '    os_intents_gen: ^0.1.0',
       );
     }

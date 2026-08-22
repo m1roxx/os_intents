@@ -69,7 +69,7 @@ jobs:
       - name: build_runner is a no-op
         working-directory: packages/os_intents/example
         run: |
-          dart run build_runner build --delete-conflicting-outputs
+          dart run build_runner build
           git diff --exit-code -- .
 
       - name: native sources match the manifest
@@ -88,7 +88,7 @@ jobs:
       - name: build_runner is a no-op for the AppFunctions probe
         working-directory: probe/android_appfunctions
         run: |
-          dart run build_runner build --delete-conflicting-outputs
+          dart run build_runner build
           git diff --exit-code -- .
 
       - name: the generated Kotlin matches the manifest

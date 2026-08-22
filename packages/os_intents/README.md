@@ -46,7 +46,7 @@ dependencies:
   os_intents: ^0.2.0
 
 dev_dependencies:
-  build_runner: ^2.4.13
+  build_runner: ^2.7.0
   os_intents_gen: ^0.2.0   # the builder
   os_intents_cli: ^0.2.0   # carries the result into ios/ and android/
 ```

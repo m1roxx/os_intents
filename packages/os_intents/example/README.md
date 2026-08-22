@@ -34,7 +34,7 @@ handler runs.
 
 ```bash
 flutter pub get
-dart run build_runner build --delete-conflicting-outputs
+dart run build_runner build
 dart run os_intents_cli:os_intents sync
 dart run os_intents_cli:os_intents install     # first time only
 flutter run

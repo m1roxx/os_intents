@@ -4,7 +4,7 @@ You add it as a dev dependency and never call it. `build_runner` does.
 
 ```yaml
 dev_dependencies:
-  build_runner: ^2.4.13
+  build_runner: ^2.7.0
   os_intents_gen: ^0.1.0
 ```
 
@@ -31,7 +31,7 @@ Future<IntentResult> addTask({
 ## Out
 
 ```console
-$ dart run build_runner build --delete-conflicting-outputs
+$ dart run build_runner build
 [INFO] Succeeded after 9s with 2 outputs
 ```
 

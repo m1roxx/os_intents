@@ -58,7 +58,7 @@ echo "device:  $DEVICE"
 echo "flutter: $("$FLUTTER" --version 2>/dev/null | head -1)"
 
 step "Regenerating"
-if ! ( cd "$APP" && "$DART" run build_runner build --delete-conflicting-outputs ) \
+if ! ( cd "$APP" && "$DART" run build_runner build ) \
       > "$RESULTS/build_runner.log" 2>&1; then
   fail "build_runner failed"; tail -20 "$RESULTS/build_runner.log"; exit 1
 fi

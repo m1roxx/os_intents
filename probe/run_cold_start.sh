@@ -70,7 +70,7 @@ dependencies:
   os_intents: any
 
 dev_dependencies:
-  build_runner: ^2.4.13
+  build_runner: ^2.7.0
   os_intents_gen: any
   os_intents_cli: any
 

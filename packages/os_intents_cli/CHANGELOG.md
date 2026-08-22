@@ -4,6 +4,11 @@
 Swift": with `--android` in a project that has no Apple platform, everything it
 compared was Kotlin and XML.
 
+`build` no longer passes `--delete-conflicting-outputs` to build_runner, which
+removed the flag in 2.7 and now warns that it was ignored. It was there so a CI
+job could not hang on a prompt; 2.7 deletes unconditionally and no longer asks,
+so `build_runner: ^2.7.0` is the floor that keeps the guarantee.
+
 ## 0.2.1
 
 Documentation only. The install snippet on the package page still named

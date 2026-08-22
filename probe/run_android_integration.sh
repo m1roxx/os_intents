@@ -61,7 +61,7 @@ if [[ "${API:-0}" -lt 36 ]]; then
 fi
 
 step "Regenerating"
-if ! ( cd "$APP" && "$DART" run build_runner build --delete-conflicting-outputs ) \
+if ! ( cd "$APP" && "$DART" run build_runner build ) \
       > "$RESULTS/build_runner.log" 2>&1; then
   fail "build_runner failed"; tail -20 "$RESULTS/build_runner.log"; exit 1
 fi

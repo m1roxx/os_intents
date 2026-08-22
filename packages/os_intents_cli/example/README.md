@@ -8,7 +8,7 @@ Add it as a dev dependency:
 
 ```yaml
 dev_dependencies:
-  build_runner: ^2.4.13
+  build_runner: ^2.7.0
   os_intents_gen: ^0.1.0
   os_intents_cli: ^0.1.0
 ```
@@ -28,7 +28,7 @@ $ dart run os_intents_cli:os_intents build
 Taken apart, that is:
 
 ```console
-$ dart run build_runner build --delete-conflicting-outputs
+$ dart run build_runner build
 [INFO] Succeeded after 9s with 2 outputs
 
 $ dart run os_intents_cli:os_intents sync

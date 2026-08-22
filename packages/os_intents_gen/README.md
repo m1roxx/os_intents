@@ -6,12 +6,12 @@ does the rest.
 
 ```yaml
 dev_dependencies:
-  build_runner: ^2.4.13
+  build_runner: ^2.7.0
   os_intents_gen: ^0.2.0
 ```
 
 ```bash
-dart run build_runner build --delete-conflicting-outputs
+dart run build_runner build
 ```
 
 The builder auto-applies to anything that depends on `os_intents`, so there is

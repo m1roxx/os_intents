@@ -1,5 +1,10 @@
 ## Unreleased
 
+`build_runner: ^2.7.0`, up from `^2.4.13`. 2.7 removed
+`--delete-conflicting-outputs` and the prompt it suppressed, so the flag is
+gone from every invocation here — which only holds if no older build_runner
+can resolve.
+
 The `Execution.static_` path reads the store through `staticOutcome` on both
 platforms instead of pulling `spoken` out of the raw stored map, so a published
 `IntentResult.failure` is reported as a failure rather than rendered as an
