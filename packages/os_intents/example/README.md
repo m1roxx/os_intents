@@ -4,11 +4,11 @@ A small task app whose actions are reachable from Siri, Spotlight, the Shortcuts
 app and — on Android — the launcher and Assistant. It is also the host for the
 device self-checks in [`probe/`](https://github.com/m1roxx/os_intents/tree/main/probe).
 
-Three intents, one entity and its query, and one of each execution mode:
+Five intents, one entity and its query, and every execution mode:
 
 | file | what to look at |
 |---|---|
-| [`lib/intents.dart`](lib/intents.dart) | everything you write by hand — three `@AppIntent`s, an `@AppEntity`, an `@EntityQuery` |
+| [`lib/intents.dart`](lib/intents.dart) | everything you write by hand — five `@AppIntent`s, an `@AppEntity`, an `@EntityQuery` |
 | [`lib/intents.os_intents.g.dart`](lib/intents.os_intents.g.dart) | what `build_runner` produced: the registry and the background entrypoint |
 | [`lib/intents.os_intents.json`](lib/intents.os_intents.json) | the manifest the CLI reads |
 | [`ios/Runner/OsIntents/`](ios/Runner/OsIntents) | what `os_intents sync` wrote: the `AppIntent` structs, the entities, the provider that owns the spoken phrases |
@@ -49,3 +49,27 @@ To see what the OS actually indexed:
 flutter build ios --simulator --debug
 dart run os_intents_cli:os_intents doctor
 ```
+
+## Android
+
+The same declarations feed the Android side, and `sync` + `install` have
+already wired this project: `android/app/src/main/res/xml/os_intents_shortcuts.xml`
+holds the generated launcher shortcuts, and the manifest's launcher activity
+points at it.
+
+```bash
+flutter run                    # on an Android emulator or device
+```
+
+Long-press the launcher icon: the intents with no required parameters appear
+as shortcuts. `addTask` is absent by design — a tap carries no values, so an
+intent with a required parameter gets no launcher entry rather than an entry
+that fails on use.
+
+What this example does **not** include is the AppFunctions layer — the one
+that runs headless under an on-device agent. It forces `compileSdk 37`,
+AGP 9.1.1 and Gradle 9.3.1 on the app, so it stays opt-in behind
+`sync --android`; the wired-up reference for it is
+[`probe/android_appfunctions`](https://github.com/m1roxx/os_intents/tree/main/probe/android_appfunctions),
+and the costs are spelled out in
+[docs/android.md](https://github.com/m1roxx/os_intents/blob/main/docs/android.md).

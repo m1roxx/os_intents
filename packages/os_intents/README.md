@@ -27,17 +27,18 @@ foreground — measured, not assumed:
 Runner[91295] OSINTENTS_HOST intent=addTask process=Runner uiEngine=yes
 ```
 
-> **Status: pre-alpha.** Both platforms work end to end and are verified on a
-> device — iOS on a simulator, Android on an API 36 emulator — by the harnesses
-> in [`probe/`](https://github.com/m1roxx/os_intents/tree/main/probe). No real
-> user's app has shipped on this yet. What is verified, what only compiles, and
-> what has never been observed is listed honestly in
-> [docs/verified.md](https://github.com/m1roxx/os_intents/blob/main/docs/verified.md).
-> The one thing still unobserved is Siri invoking a phrase by voice. The path
-> from here to 1.0 is
-> [ROADMAP.md](https://github.com/m1roxx/os_intents/blob/main/ROADMAP.md);
-> early adopters get hands-on integration help — open a
-> [discussion](https://github.com/m1roxx/os_intents/discussions).
+> **Status: 0.3.x, stabilising toward 1.0.** Both platforms work end to end,
+> and every feature claim is backed by a device harness — iOS on a simulator,
+> Android on an API 36 emulator, the harnesses live in
+> [`probe/`](https://github.com/m1roxx/os_intents/tree/main/probe).
+> [docs/verified.md](https://github.com/m1roxx/os_intents/blob/main/docs/verified.md)
+> keeps the ledger: what ran on a device, what only compiles, what has never
+> been observed (the one big remaining gap is Siri invoking a phrase by voice).
+> The API may still move before 1.0;
+> [ROADMAP.md](https://github.com/m1roxx/os_intents/blob/main/ROADMAP.md) says
+> where. Early adopters get hands-on integration help — open a
+> [discussion](https://github.com/m1roxx/os_intents/discussions) and you will
+> get an answer.
 
 ## Install
 

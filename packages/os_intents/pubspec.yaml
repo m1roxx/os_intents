@@ -12,6 +12,15 @@ screenshots:
   - description: >-
       A Dart-declared action run from the iOS Shortcuts app: iOS asks for the missing parameter, runs the handler in the background, never shows the app.
     path: screenshots/shortcuts_demo.gif
+  - description: >-
+      The Dart-declared actions as iOS presents them in the Shortcuts library — no Swift written, no Xcode opened.
+    path: screenshots/01_library.png
+  - description: >-
+      iOS asks for the missing parameter with the requestValueDialog text from the @Param annotation.
+    path: screenshots/02_prompt_filled.png
+  - description: >-
+      The handler's IntentResult.dialog answer, rendered by the system — the app never came to the foreground.
+    path: screenshots/03_result.png
 
 environment:
   sdk: ^3.6.0

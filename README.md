@@ -23,14 +23,24 @@ foreground — measured, not assumed:
 Runner[91295] OSINTENTS_HOST intent=addTask process=Runner uiEngine=yes
 ```
 
-> **Status: pre-alpha, published at 0.3.0.** iOS, macOS and Android work end to
-> end; iOS and Android are verified on a device by the two harnesses in
-> [`probe/`](probe/), macOS from a blank `flutter create` by
-> [`run_cold_start.sh`](probe/run_cold_start.sh). No real user's app has shipped
-> on this yet. What is verified, what is only compiled, and what has never been
-> observed is listed honestly in [docs/verified.md](docs/verified.md) — the
-> largest gap is still Siri invoking a phrase by voice. The path from here to
-> 1.0 is [ROADMAP.md](ROADMAP.md); early adopters get hands-on integration help.
+> **Status: 0.3.x, stabilising toward 1.0.** iOS, macOS and Android work end to
+> end. Every ✅ in the table below is backed by a device harness — iOS and
+> Android by the two in [`probe/`](probe/), macOS from a blank `flutter create`
+> by [`run_cold_start.sh`](probe/run_cold_start.sh) — and
+> [docs/verified.md](docs/verified.md) keeps the ledger: what ran on a device,
+> what only compiles, what has never been observed (the largest remaining gap
+> is Siri invoking a phrase by voice). The API may still move before 1.0;
+> [ROADMAP.md](ROADMAP.md) says where. Early adopters get hands-on integration
+> help — open a [discussion](https://github.com/m1roxx/os_intents/discussions)
+> and you will get an answer.
+
+**Contents** · [What works](#what-works) · [Pipeline](#pipeline) ·
+[The idea](#the-idea) · [Parameters](#what-a-parameter-may-be) ·
+[Failures](#when-the-action-cannot-run) · [Testing](#testing-without-a-device) ·
+[Localisation](#shipping-in-more-than-one-language) · [macOS](#macos) ·
+[Donations & shortcuts](#offering-an-action-back-after-the-user-takes-it) ·
+[Why another one](#why-another-one) · [Layout](#layout) ·
+[Why the Xcode step](#why-there-is-an-xcode-step-at-all)
 
 ## What works
 
