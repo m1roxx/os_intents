@@ -1,3 +1,12 @@
+## Unreleased
+
+### Lower SDK floor
+
+The runtime packages now accept Dart 3.6 / Flutter 3.27. Nothing in them ever
+needed a newer language version; the old `^3.12.2` floor only stopped the
+package from resolving in projects that are not on the newest stable. The
+analyzer confirms the code holds at language 3.6, and the test suites pass.
+
 ## 0.3.0
 
 ### `IntentResult.failure`, and an exception no longer reaching the user

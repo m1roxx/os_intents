@@ -1,3 +1,11 @@
+## Unreleased
+
+### Lower SDK floor
+
+The floor drops to Dart 3.9 — the real minimum, set by `analyzer >=8.4.1`,
+not by anything in this package. Projects one or two stables behind can now
+resolve the generator.
+
 ## 0.3.0
 
 `build_runner: ^2.7.0`, up from `^2.4.13`. 2.7 removed

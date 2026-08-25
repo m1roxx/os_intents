@@ -60,3 +60,4 @@ probe/android_shortcuts/
 # per-package CHANGELOGs; this one had no reader. Leading slash on purpose —
 # without it this would silently ignore all six package CHANGELOGs too.
 /CHANGELOG.md
+drafts/

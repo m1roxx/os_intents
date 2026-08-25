@@ -14,7 +14,7 @@ screenshots:
     path: screenshots/shortcuts_demo.gif
 
 environment:
-  sdk: ^3.12.2
+  sdk: ^3.6.0
   flutter: ">=3.27.0"
 
 dependencies:

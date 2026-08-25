@@ -7,7 +7,7 @@ topics: [app-intents, siri, shortcuts, assistant]
 resolution: workspace
 
 environment:
-  sdk: ^3.12.2
+  sdk: ^3.6.0
   flutter: ">=3.27.0"
 
 dependencies:

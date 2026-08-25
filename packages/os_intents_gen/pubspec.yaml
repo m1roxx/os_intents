@@ -7,7 +7,7 @@ topics: [app-intents, siri, shortcuts, codegen, build-runner]
 resolution: workspace
 
 environment:
-  sdk: ^3.12.2
+  sdk: ^3.9.0
 
 dependencies:
   analyzer: '>=8.4.1 <15.0.0'

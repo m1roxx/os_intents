@@ -1,3 +1,11 @@
+## Unreleased
+
+### Lower SDK floor
+
+The floor drops to Dart 3.9. `xml` widens to `>=6.5.0 <8.0.0` because
+`xml 7` alone would have forced Dart 3.11 on every consumer; the full cli and
+gen suites pass against 6.5.0, so the lower bound is tested, not aspirational.
+
 ## 0.3.0
 
 `sync --check` says "generated sources are up to date" rather than "generated
