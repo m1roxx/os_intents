@@ -30,12 +30,8 @@ void main() {
     });
   });
 
-  tearDown(() {
-    messenger.setMockMethodCallHandler(bridge, null);
-    messenger.setMockMethodCallHandler(background, null);
-    messenger.setMockMessageHandler('dev.osintents/bridge', null);
-    messenger.setMockMessageHandler('dev.osintents/background', null);
-  });
+  // No tearDown: TestDefaultBinaryMessenger clears registered mock handlers
+  // after each test on its own.
 
   /// Sends [call] the way the Swift side does and decodes the reply envelope.
   Future<Object?> fromNative(

@@ -213,12 +213,16 @@ class SyncCommand extends Command<int> {
 
     // Not behind --android: the shortcuts layer costs nothing. Everything the
     // flag gates is the AppFunctions version chain, and this needs none of it.
-    final rcShortcuts = _syncShortcuts(root, merged, checkOnly: checkOnly);
-    if (rcShortcuts != 0) return rcShortcuts;
+    // Drift counts flow back into the exit code below — a check that reports
+    // drift on stderr and then exits 0 is a check CI cannot see.
+    final shortcutsResult = _syncShortcuts(root, merged, checkOnly: checkOnly);
+    if (shortcutsResult.code != 0) return shortcutsResult.code;
+    var androidDrift = shortcutsResult.drift;
 
     if (argResults!.flag('android')) {
-      final rc = _syncAndroid(root, merged, checkOnly: checkOnly);
-      if (rc != 0) return rc;
+      final androidResult = _syncAndroid(root, merged, checkOnly: checkOnly);
+      if (androidResult.code != 0) return androidResult.code;
+      androidDrift += androidResult.drift;
     }
 
     // A provider declared anywhere else in the app target silently wins or
@@ -259,14 +263,15 @@ class SyncCommand extends Command<int> {
     }
 
     if (checkOnly) {
-      if (changed == 0) {
+      final total = changed + androidDrift;
+      if (total == 0) {
         // "sources" rather than "Swift": with --android and no Apple project
         // in the tree, everything this checked was Kotlin and XML.
         stdout.writeln('os_intents: generated sources are up to date.');
         return 0;
       }
       stderr.writeln(
-        '\n$changed file(s) out of date. Run `dart run os_intents sync`.',
+        '\n$total file(s) out of date. Run `dart run os_intents sync`.',
       );
       return 1;
     }
@@ -348,11 +353,18 @@ class SyncCommand extends Command<int> {
   ///
   /// Silent no-op when there is no Android project — an iOS-only app should not
   /// have to know this exists.
-  int _syncShortcuts(String root, Manifest merged, {required bool checkOnly}) {
+  /// `code` is a hard failure the caller returns as-is; `drift` is how many
+  /// files `--check` found out of date, which the caller folds into the one
+  /// exit code the whole check answers with.
+  ({int code, int drift}) _syncShortcuts(
+    String root,
+    Manifest merged, {
+    required bool checkOnly,
+  }) {
     final manifestFile = File(
       p.join(root, 'android', 'app', 'src', 'main', 'AndroidManifest.xml'),
     );
-    if (!manifestFile.existsSync()) return 0;
+    if (!manifestFile.existsSync()) return (code: 0, drift: 0);
 
     final appId = _applicationId(root);
     if (appId == null) {
@@ -360,7 +372,7 @@ class SyncCommand extends Command<int> {
         'Could not read the applicationId from android/app/build.gradle.kts, '
         'so the generated shortcuts have no target package to name.',
       );
-      return 66;
+      return (code: 66, drift: 0);
     }
 
     final manifestText = manifestFile.readAsStringSync();
@@ -372,7 +384,7 @@ class SyncCommand extends Command<int> {
         'A shortcut has to name the Activity it starts, and guessing it wrong '
         'produces shortcuts that fail at the tap rather than at build time.',
       );
-      return 66;
+      return (code: 66, drift: 0);
     }
 
     final files = ShortcutsEmitter(
@@ -380,7 +392,7 @@ class SyncCommand extends Command<int> {
       applicationId: appId,
       activityClass: activity,
     ).emit();
-    if (files.isEmpty) return 0;
+    if (files.isEmpty) return (code: 0, drift: 0);
 
     final resDir = p.join(root, 'android', 'app', 'src', 'main', 'res');
     var changed = 0;
@@ -425,7 +437,7 @@ class SyncCommand extends Command<int> {
         '      android:resource="@xml/os_intents_shortcuts" />',
       );
     }
-    return 0;
+    return (code: 0, drift: checkOnly ? changed : 0);
   }
 
   static final _launcherActivityPattern = RegExp(
@@ -474,7 +486,13 @@ class SyncCommand extends Command<int> {
   /// Generated into the application id's package rather than a directory of our
   /// own, because `AppFunctionServiceEntryPoint` produces a service the
   /// manifest has to name, and Kotlin's package has to match the source path.
-  int _syncAndroid(String root, Manifest merged, {required bool checkOnly}) {
+  /// Same contract as [_syncShortcuts]: hard failures in `code`, `--check`
+  /// drift in `drift`.
+  ({int code, int drift}) _syncAndroid(
+    String root,
+    Manifest merged, {
+    required bool checkOnly,
+  }) {
     final appId = _applicationId(root);
     if (appId == null) {
       stderr.writeln(
@@ -482,7 +500,7 @@ class SyncCommand extends Command<int> {
         'Generated Kotlin has to live in the app\'s own package, so this is not '
         'something os_intents can guess.',
       );
-      return 66;
+      return (code: 66, drift: 0);
     }
 
     final emitter = KotlinEmitter(merged, packageName: appId);
@@ -511,7 +529,7 @@ class SyncCommand extends Command<int> {
         'Execution.foreground, and an AppFunctionService has no Activity to '
         'bring forward.',
       );
-      return 0;
+      return (code: 0, drift: 0);
     }
 
     final dir = Directory(
@@ -544,7 +562,7 @@ class SyncCommand extends Command<int> {
         'docs/android.md has the exact snippets and why each is required.',
       );
     }
-    return 0;
+    return (code: 0, drift: checkOnly ? changed : 0);
   }
 
   /// Reads `applicationId = "..."` out of the app's Gradle file.

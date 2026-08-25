@@ -438,6 +438,7 @@ Worth stating plainly, because a green badge implies more than it proves:
 | Dart: analyze, format, every unit test | ✅ | |
 | Generated Swift, type-checked against the real plugin module | ✅ `swift_compiles_test` | |
 | The example app builds for iOS | ✅ | |
+| The example app builds its Android APK (shortcuts layer) | ✅ | |
 | Drift: `build_runner`, `sync --check`, `install --check`, and the same two for the Kotlin emitter's committed output | ✅ | |
 | An APK from a blank `flutter create`: the manifest edit, the shortcuts XML through aapt, and the plugin's Kotlin | ✅ `run_cold_start.sh`, `PLATFORMS=android` | |
 | The generated `@AppFunction` Kotlin, compiled by KSP | | `probe/android_appfunctions` |

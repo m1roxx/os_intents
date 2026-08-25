@@ -2,10 +2,12 @@
 
 ### Lower SDK floor
 
-The runtime packages now accept Dart 3.7 / Flutter 3.29. Nothing in them ever
-needed a newer language version; the old `^3.12.2` floor only stopped the
-package from resolving in projects that are not on the newest stable. The
-analyzer confirms the code holds at language 3.7, and the test suites pass.
+The runtime packages now accept Dart 3.8 / Flutter 3.32. Nothing in them
+needed the old `^3.12.2` floor — it only stopped the package from resolving
+in projects that are not on the newest stable. 3.8 rather than lower because
+that is where the dev toolchain still resolves (flutter_lints 6 wants 3.8)
+and where the current `dart format` style holds; the analyzer confirms the
+code at language 3.8, and the test suites pass.
 
 ## 0.3.0
 

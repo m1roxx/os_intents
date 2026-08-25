@@ -1,20 +1,13 @@
-# Keeps the actions and the dependency floors from quietly aging out.
-# Pub updates arrive as PRs against the workspace members; the interesting
-# ones are analyzer/build/source_gen major bumps, which move os_intents_gen's
-# real SDK floor and deserve a look rather than an auto-merge.
+# Keeps the workflow actions from quietly aging out. Only the actions
+# ecosystem: Dependabot's pub support wants a pubspec it can resolve on its
+# own, and every package here is a workspace member whose lockfile lives at
+# the gitignored root — pointing it at the members produces six silent
+# failures a month. Dependency floors are watched by hand instead (the
+# interesting ones are analyzer/build/source_gen majors, which move
+# os_intents_gen's real SDK floor and deserve a look, not an auto-bump).
 version: 2
 updates:
   - package-ecosystem: github-actions
     directory: /
-    schedule:
-      interval: monthly
-  - package-ecosystem: pub
-    directories:
-      - /packages/os_intents
-      - /packages/os_intents_platform_interface
-      - /packages/os_intents_ios
-      - /packages/os_intents_android
-      - /packages/os_intents_gen
-      - /packages/os_intents_cli
     schedule:
       interval: monthly

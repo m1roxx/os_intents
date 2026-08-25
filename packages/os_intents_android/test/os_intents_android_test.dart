@@ -31,10 +31,8 @@ void main() {
     });
   });
 
-  tearDown(() {
-    messenger.setMockMethodCallHandler(channel, null);
-    messenger.setMockMethodCallHandler(debug, null);
-  });
+  // No tearDown: TestDefaultBinaryMessenger clears registered mock handlers
+  // after each test on its own.
 
   /// Sends [call] the way the Kotlin side does and decodes the reply.
   Future<Object?> fromNative(String method, Object? arguments) async {

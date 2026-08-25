@@ -16,8 +16,8 @@ void main() {
     ),
     'boom': IntentBinding(
       id: 'boom',
-      invoke:
-          (_) async => throw StateError('no auth token for alice@example.com'),
+      invoke: (_) async =>
+          throw StateError('no auth token for alice@example.com'),
     ),
     'fine': IntentBinding(
       id: 'fine',

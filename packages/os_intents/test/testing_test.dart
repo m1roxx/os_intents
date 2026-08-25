@@ -28,17 +28,14 @@ void main() {
     entities: {
       'Task': EntityBinding(
         typeName: 'Task',
-        byIds:
-            (ids) async => tasks.where((t) => ids.contains(t['id'])).toList(),
-        matching:
-            (query) async =>
-                tasks
-                    .where(
-                      (t) => t['displayName']!.toLowerCase().contains(
-                        query.toLowerCase(),
-                      ),
-                    )
-                    .toList(),
+        byIds: (ids) async =>
+            tasks.where((t) => ids.contains(t['id'])).toList(),
+        matching: (query) async => tasks
+            .where(
+              (t) =>
+                  t['displayName']!.toLowerCase().contains(query.toLowerCase()),
+            )
+            .toList(),
         suggested: () async => tasks,
       ),
     },

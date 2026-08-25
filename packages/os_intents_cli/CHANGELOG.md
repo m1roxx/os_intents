@@ -3,8 +3,10 @@
 ### Lower SDK floor
 
 The floor drops to Dart 3.9. `xml` widens to `>=6.5.0 <8.0.0` because
-`xml 7` alone would have forced Dart 3.11 on every consumer; the full cli and
-gen suites pass against 6.5.0, so the lower bound is tested, not aspirational.
+`xml 7` alone would have forced Dart 3.11 on every consumer. The full cli and
+gen suites were run against 6.5.0 once, by hand via an override — the
+workspace resolves 7.x day to day and no CI job pins the lower bound yet, so
+a change that reaches for an xml-7-only API needs that check repeated.
 
 ## 0.3.0
 

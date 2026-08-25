@@ -28,15 +28,16 @@ Runner[91295] OSINTENTS_HOST intent=addTask process=Runner uiEngine=yes
 ```
 
 > **Status: 0.3.x, stabilising toward 1.0.** Both platforms work end to end,
-> and every feature claim is backed by a device harness — iOS on a simulator,
-> Android on an API 36 emulator, the harnesses live in
+> and the core paths ran on a device — iOS on a simulator, Android on an API
+> 36 emulator, under the harnesses in
 > [`probe/`](https://github.com/m1roxx/os_intents/tree/main/probe).
 > [docs/verified.md](https://github.com/m1roxx/os_intents/blob/main/docs/verified.md)
 > keeps the ledger: what ran on a device, what only compiles, what has never
-> been observed (the one big remaining gap is Siri invoking a phrase by voice).
-> The API may still move before 1.0;
+> been observed (the one big remaining gap is Siri invoking a phrase by
+> voice), and no production app has shipped on this yet — if yours is the
+> first, you get hands-on integration help. The API may still move before 1.0;
 > [ROADMAP.md](https://github.com/m1roxx/os_intents/blob/main/ROADMAP.md) says
-> where. Early adopters get hands-on integration help — open a
+> where. Open a
 > [discussion](https://github.com/m1roxx/os_intents/discussions) and you will
 > get an answer.
 

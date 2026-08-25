@@ -4,7 +4,7 @@ A small task app whose actions are reachable from Siri, Spotlight, the Shortcuts
 app and — on Android — the launcher and Assistant. It is also the host for the
 device self-checks in [`probe/`](https://github.com/m1roxx/os_intents/tree/main/probe).
 
-Five intents, one entity and its query, and every execution mode:
+Five intents, one entity and its query, both execution modes that exist today:
 
 | file | what to look at |
 |---|---|
@@ -61,10 +61,10 @@ points at it.
 flutter run                    # on an Android emulator or device
 ```
 
-Long-press the launcher icon: the intents with no required parameters appear
-as shortcuts. `addTask` is absent by design — a tap carries no values, so an
-intent with a required parameter gets no launcher entry rather than an entry
-that fails on use.
+Long-press the launcher icon: the intents with no required parameters —
+`dueToday` and `countOpenTasks` — appear as shortcuts. The other three are
+absent by design: a tap carries no values, so an intent with a required
+parameter gets no launcher entry rather than an entry that fails on use.
 
 What this example does **not** include is the AppFunctions layer — the one
 that runs headless under an on-device agent. It forces `compileSdk 37`,

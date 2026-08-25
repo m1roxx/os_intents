@@ -3,7 +3,8 @@ name: Release
 # Runs on every version tag. Two jobs:
 #   dry-run  — `dart pub publish --dry-run` per package, so a tag that could
 #              not actually be published fails loudly before anyone tries.
-#   release  — a GitHub Release for the tag, with a pointer to the changelogs.
+#   release  — a GitHub Release for the tag, listing each package at the
+#              version its pubspec carries right now.
 #
 # Publishing itself stays manual (`dart pub publish` per package, facade
 # last) until pub.dev automated publishing is configured for these packages;
@@ -22,6 +23,18 @@ jobs:
   dry-run:
     name: pub publish --dry-run
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        # The one list a new package has to join. Order does not matter here —
+        # dry-run validates each package against what is already on pub.dev.
+        package:
+          - os_intents_platform_interface
+          - os_intents_ios
+          - os_intents_android
+          - os_intents
+          - os_intents_gen
+          - os_intents_cli
     steps:
       - uses: actions/checkout@v5
       - uses: subosito/flutter-action@v2
@@ -32,25 +45,8 @@ jobs:
 
       - run: flutter pub get
 
-      # Order mirrors the dependency chain, but dry-run does not care —
-      # each package is validated against what is already on pub.dev.
-      - name: os_intents_platform_interface
-        working-directory: packages/os_intents_platform_interface
-        run: dart pub publish --dry-run
-      - name: os_intents_ios
-        working-directory: packages/os_intents_ios
-        run: dart pub publish --dry-run
-      - name: os_intents_android
-        working-directory: packages/os_intents_android
-        run: dart pub publish --dry-run
-      - name: os_intents
-        working-directory: packages/os_intents
-        run: dart pub publish --dry-run
-      - name: os_intents_gen
-        working-directory: packages/os_intents_gen
-        run: dart pub publish --dry-run
-      - name: os_intents_cli
-        working-directory: packages/os_intents_cli
+      - name: dry-run ${{ matrix.package }}
+        working-directory: packages/${{ matrix.package }}
         run: dart pub publish --dry-run
 
   release:
@@ -66,17 +62,29 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ github.ref_name }}
+        # The packages carry their own versions (the platform interface trails
+        # the rest), so the notes list what each pubspec says rather than
+        # grepping changelogs for the tag's number — that grep matched nothing
+        # the first time it could have run, and published an empty release
+        # with every step green.
         run: |
-          VERSION="${TAG#v}"
+          set -euo pipefail
           {
-            echo "The packages that changed carry a \"## ${VERSION}\" section"
-            echo "in their CHANGELOG — the narrative of what moved and why:"
+            echo "Package versions at this tag; each links to the narrative"
+            echo "of what moved and why:"
             echo
-            for p in packages/*/CHANGELOG.md; do
-              if grep -q "^## ${VERSION}\$" "$p"; then
-                name=$(basename "$(dirname "$p")")
-                echo "- [${name}](https://pub.dev/packages/${name}/changelog)"
+            for pubspec in packages/*/pubspec.yaml; do
+              name=$(basename "$(dirname "$pubspec")")
+              version=$(sed -n 's/^version: *//p' "$pubspec" | head -1)
+              if [ -z "$version" ]; then
+                echo "::error::$pubspec has no version field" >&2
+                exit 1
               fi
+              echo "- ${name} ${version} — [changelog](https://pub.dev/packages/${name}/changelog)"
             done
           } > notes.md
+          # Six packages means at least six lines past the header, or the
+          # loop above silently matched nothing and the release would be
+          # published empty.
+          [ "$(grep -c '^- ' notes.md)" -ge 6 ]
           gh release create "$TAG" --title "$TAG" --notes-file notes.md --verify-tag

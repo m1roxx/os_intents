@@ -89,11 +89,11 @@ jobs:
         working-directory: packages/os_intents/example
         run: dart run os_intents_cli:os_intents install --check
 
-      # The example app has no android/ directory, so nothing above this line
-      # has ever looked at the Kotlin emitter's output. The AppFunctions probe
-      # is where that output is committed, and checking it is pure Dart — no
-      # Android SDK, no device — so it belongs here rather than in the job that
-      # builds an APK.
+      # The example's android/ carries only the shortcuts layer, so the two
+      # steps above cover it — but nothing above this line has looked at the
+      # Kotlin emitter's output. The AppFunctions probe is where that output
+      # is committed, and checking it is pure Dart — no Android SDK, no
+      # device — so it belongs here rather than in the job that builds an APK.
       - name: build_runner is a no-op for the AppFunctions probe
         working-directory: probe/android_appfunctions
         run: |
@@ -123,10 +123,9 @@ jobs:
       # The counterpart of the `swift` job, and it was missing for as long as
       # this workflow existed: everything Android was checked as strings, and a
       # string test cannot notice that aapt rejects the manifest edit or that
-      # the plugin's Kotlin stopped compiling. The example app has no android/
-      # directory at all, so the cold-start project is where an APK exists to
-      # be built — outside the workspace, which is also where a stranger
-      # stands.
+      # the plugin's Kotlin stopped compiling. The cold-start project lives
+      # outside the workspace, which is where a stranger stands — every other
+      # check resolves the six packages locally.
       #
       # PLATFORMS=android: the same script creates ios/ and macos/ locally, and
       # nothing on Linux can build either.
@@ -140,6 +139,13 @@ jobs:
       # which, rather than leaving the badge to imply it.
       - name: a blank flutter create reaches an APK
         run: PLATFORMS=android ./probe/run_cold_start.sh
+
+      # The example's own android/ half (added 2026-08-26): aapt has to accept
+      # the patched AndroidManifest.xml and the generated shortcuts XML in the
+      # project people actually clone, not just in the cold-start throwaway.
+      - name: the example app builds its APK
+        working-directory: packages/os_intents/example
+        run: flutter build apk --debug
 
   swift:
     name: emitted Swift type-checks
