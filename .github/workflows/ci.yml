@@ -39,6 +39,15 @@ jobs:
       - name: test os_intents
         working-directory: packages/os_intents
         run: flutter test
+      - name: test os_intents_platform_interface
+        working-directory: packages/os_intents_platform_interface
+        run: flutter test
+      - name: test os_intents_ios
+        working-directory: packages/os_intents_ios
+        run: flutter test
+      - name: test os_intents_android
+        working-directory: packages/os_intents_android
+        run: flutter test
       - name: test os_intents_gen
         working-directory: packages/os_intents_gen
         run: dart test

@@ -311,9 +311,8 @@ class OsIntents {
   static Map<String, Object?> _unexpected(String developerMessage) {
     return {
       'kind': 'error',
-      'message': debugIncludeErrorDetail
-          ? developerMessage
-          : unexpectedErrorMessage,
+      'message':
+          debugIncludeErrorDetail ? developerMessage : unexpectedErrorMessage,
     };
   }
 

@@ -16,23 +16,27 @@ final registry = IntentRegistry(
     ),
     'dueToday': IntentBinding(
       id: 'dueToday',
-      invoke: (_) async => const IntentResult.snippet(
-        SnippetSpec(title: 'Due today', subtitle: '3 tasks'),
-      ),
+      invoke:
+          (_) async => const IntentResult.snippet(
+            SnippetSpec(title: 'Due today', subtitle: '3 tasks'),
+          ),
     ),
   },
   entities: {
     'Task': EntityBinding(
       typeName: 'Task',
-      byIds: (ids) async => [
-        for (final id in ids) {'id': id, 'displayName': 'Task $id'},
-      ],
-      matching: (query) async => [
-        if (query.isNotEmpty) {'id': 't1', 'displayName': 'Buy $query'},
-      ],
-      suggested: () async => [
-        {'id': 't1', 'displayName': 'Buy milk'},
-      ],
+      byIds:
+          (ids) async => [
+            for (final id in ids) {'id': id, 'displayName': 'Task $id'},
+          ],
+      matching:
+          (query) async => [
+            if (query.isNotEmpty) {'id': 't1', 'displayName': 'Buy $query'},
+          ],
+      suggested:
+          () async => [
+            {'id': 't1', 'displayName': 'Buy milk'},
+          ],
     ),
   },
 );
@@ -266,15 +270,16 @@ void main() {
   // `dynamic_shortcuts` in probe/android_appfunctions.
   group('a dynamic shortcut', () {
     test('carries what the launcher and the router each need', () {
-      final wire = const DynamicShortcut(
-        id: 'task-7',
-        intentId: 'completeTask',
-        shortLabel: 'Buy milk',
-        longLabel: 'Complete: buy milk',
-        iconResource: '@mipmap/ic_launcher',
-        rank: 3,
-        args: {'taskId': '7'},
-      ).toWire();
+      final wire =
+          const DynamicShortcut(
+            id: 'task-7',
+            intentId: 'completeTask',
+            shortLabel: 'Buy milk',
+            longLabel: 'Complete: buy milk',
+            iconResource: '@mipmap/ic_launcher',
+            rank: 3,
+            args: {'taskId': '7'},
+          ).toWire();
 
       // The launcher's half.
       expect(wire['id'], 'task-7');
@@ -290,17 +295,18 @@ void main() {
     test('converts values the same way a donation does', () {
       // Both feed the same generated decoder, so a date or an enum has to
       // arrive in the same shape from either direction.
-      final wire = DynamicShortcut(
-        id: 'x',
-        intentId: 'addTask',
-        shortLabel: 'x',
-        args: {
-          'when': DateTime.utc(2026, 8, 1),
-          'priority': _Priority.high,
-          'link': Uri.parse('https://example.com'),
-          'elapsed': const Duration(minutes: 1),
-        },
-      ).toWire();
+      final wire =
+          DynamicShortcut(
+            id: 'x',
+            intentId: 'addTask',
+            shortLabel: 'x',
+            args: {
+              'when': DateTime.utc(2026, 8, 1),
+              'priority': _Priority.high,
+              'link': Uri.parse('https://example.com'),
+              'elapsed': const Duration(minutes: 1),
+            },
+          ).toWire();
       final args = wire['args']! as Map<String, Object?>;
       expect(args['when'], DateTime.utc(2026, 8, 1).millisecondsSinceEpoch);
       expect(args['priority'], 'high');
@@ -309,11 +315,12 @@ void main() {
     });
 
     test('leaves out what was not set, rather than sending nulls', () {
-      final wire = const DynamicShortcut(
-        id: 'x',
-        intentId: 'addTask',
-        shortLabel: 'x',
-      ).toWire();
+      final wire =
+          const DynamicShortcut(
+            id: 'x',
+            intentId: 'addTask',
+            shortLabel: 'x',
+          ).toWire();
       expect(wire.containsKey('longLabel'), isFalse);
       expect(wire.containsKey('iconResource'), isFalse);
       expect(wire['rank'], 0);
