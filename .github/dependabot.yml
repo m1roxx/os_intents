@@ -1,0 +1,20 @@
+# Keeps the actions and the dependency floors from quietly aging out.
+# Pub updates arrive as PRs against the workspace members; the interesting
+# ones are analyzer/build/source_gen major bumps, which move os_intents_gen's
+# real SDK floor and deserve a look rather than an auto-merge.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+  - package-ecosystem: pub
+    directories:
+      - /packages/os_intents
+      - /packages/os_intents_platform_interface
+      - /packages/os_intents_ios
+      - /packages/os_intents_android
+      - /packages/os_intents_gen
+      - /packages/os_intents_cli
+    schedule:
+      interval: monthly

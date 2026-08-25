@@ -57,6 +57,12 @@ Android via [`probe/run_android_integration.sh`](../probe/run_android_integratio
 against the app, labelled from the generated string resources — and `addTask`
 correctly absent, since a tap could not supply its required parameter.
 
+The same check now passes for the **example app**, not just the probe: since
+2026-08-26 the example has an `android/` half, its debug APK builds, and after
+install the system registers `dueToday` and `countOpenTasks` from the generated
+`os_intents_shortcuts.xml` — observed via `dumpsys shortcut` on the API 36
+emulator, with `addTask` absent for the same deliberate reason.
+
 Independently, iOS itself indexed the generated intents: the Shortcuts daemon
 logged `Indexed: 3, Errored: 0` and loaded `LNActionMetadata`, `LNEntityMetadata`
 and `LNQueryMetadata` for the example's bundle.
@@ -415,9 +421,13 @@ An enum parameter is confirmed in the built bundle, not only in the emitters:
 
 ## Health
 
-325 tests — 39 in `os_intents`, 162 in `os_intents_gen`, 124 in `os_intents_cli` —
-`flutter analyze` clean across the workspace, the example app builds for iOS, the
-probe app builds for Android.
+367 tests — 39 in `os_intents`, 8 in `os_intents_platform_interface`, 14 in
+`os_intents_ios`, 14 in `os_intents_android`, 168 in `os_intents_gen`, 124 in
+`os_intents_cli` — `flutter analyze` clean across the workspace, the example app
+builds for iOS and Android, the probe app builds for Android. Every package has
+a suite: the three bridge packages' tests pin the Dart side of the wire format —
+what goes out on which channel, and how an incoming `invoke`/`entities.*` call
+is routed.
 
 ### What CI actually compiles
 
