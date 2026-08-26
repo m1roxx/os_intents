@@ -65,10 +65,13 @@ android {
     }
 }
 
-kotlin {
-    compilerOptions {
-        jvmTarget = org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17
-    }
+// Task-level rather than the `kotlin { compilerOptions { } }` extension: the
+// extension accessor does not resolve under the toolchain of Flutter 3.35 —
+// the oldest Flutter the pipeline supports, where CI builds this plugin — and
+// the task property has been there since Kotlin 1.8. The floors job is what
+// caught the difference.
+tasks.withType<org.jetbrains.kotlin.gradle.tasks.KotlinCompile>().configureEach {
+    compilerOptions.jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17)
 }
 
 dependencies {
