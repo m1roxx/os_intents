@@ -298,13 +298,16 @@ your shortcuts to throw away.
 ## Why another one
 
 Not first, and not alone — five packages occupy this niche, two of them active.
-Their sources were read rather than guessed at:
+Their sources were read rather than guessed at; the full read, mechanism by
+mechanism, is [docs/prior_art.md](docs/prior_art.md):
 
 - **`app_intents`** (+ annotations + codegen) is the same shape as this one and
   has a wider API — AppEnum, unions, `PersonName`, `Duration`, App Schema,
-  String Catalog localisation. It routes every iOS intent through a **URL
-  scheme**, so the app opens, deliberately: App Intents may run in an isolated
-  process where no Flutter engine exists. It also requires iOS 17 and Android 16.
+  String Catalog localisation. What it does not have is headless execution:
+  its own docs warn that the default method-channel mode fails when an intent
+  runs in the isolated process, and steer you to the two modes that **open the
+  app** (a URL scheme, or a cache drained on resume). It also requires iOS 17
+  and Android 16.
 - **`flutter_assistant_intents`** keeps a headless iOS engine of its own and
   publishes Android shortcuts from Dart. Its source of truth is YAML.
 - `intelligence`, `flutter_app_intents` and `sirikit_media_intents` are iOS-only
