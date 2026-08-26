@@ -25,6 +25,17 @@ plugins {
     id("com.android.library")
 }
 
+// The shape Flutter's built-in-Kotlin migration guide prescribes for plugins
+// that must build on both sides of the change. AGP 9 (Flutter 3.44+) compiles
+// Kotlin itself and warns if a plugin applies KGP on top; AGP 8 (down to
+// Flutter 3.35, the oldest the pipeline supports) compiles no Kotlin unless
+// the plugin applies it — the module then builds emptily and the app fails at
+// GeneratedPluginRegistrant, which is how the floors job caught this.
+val agpMajor = com.android.Version.ANDROID_GRADLE_PLUGIN_VERSION.substringBefore('.').toInt()
+if (agpMajor < 9) {
+    apply(plugin = "org.jetbrains.kotlin.android")
+}
+
 android {
     namespace = "dev.osintents.os_intents_android"
 
@@ -65,13 +76,15 @@ android {
     }
 }
 
-// Task-level rather than the `kotlin { compilerOptions { } }` extension: the
-// extension accessor does not resolve under the toolchain of Flutter 3.35 —
-// the oldest Flutter the pipeline supports, where CI builds this plugin — and
-// the task property has been there since Kotlin 1.8. The floors job is what
-// caught the difference.
-tasks.withType<org.jetbrains.kotlin.gradle.tasks.KotlinCompile>().configureEach {
-    compilerOptions.jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17)
+// By class rather than the `kotlin { }` accessor: the accessor only exists
+// when KGP is in the `plugins { }` block, and above it is applied the legacy
+// way on AGP 8. This is the migration guide's own snippet.
+project.extensions.configure(
+    org.jetbrains.kotlin.gradle.dsl.KotlinAndroidProjectExtension::class.java
+) {
+    compilerOptions {
+        jvmTarget = org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17
+    }
 }
 
 dependencies {
