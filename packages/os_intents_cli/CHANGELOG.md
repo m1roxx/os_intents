@@ -1,4 +1,11 @@
-## Unreleased
+## 0.3.1
+
+### `sync --check` now fails on Android drift
+
+The exit code counted only Apple-side drift, so in a project with no `ios/`
+directory — exactly the shape `--android --check` guards in CI — the check
+could not fail no matter what had drifted. Kotlin, shortcut XML and manifest
+drift now fail the same way Swift drift always has.
 
 ### Lower SDK floor
 
