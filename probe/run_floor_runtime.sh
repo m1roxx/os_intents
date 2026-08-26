@@ -92,6 +92,15 @@ EOF
 
 cd "$WORK" || fail "cd $WORK"
 
+# The plugin declares minSdk 24; Flutter 3.32's template defaults to 21 and
+# the manifest merger refuses the pair. Raising it is the consumer's
+# documented one-line step, not a workaround — newer templates already sit at
+# 24 or above, which is why nothing else needs this.
+sed -i.bak 's/minSdk = flutter.minSdkVersion/minSdk = 24/' \
+  android/app/build.gradle.kts && rm -f android/app/build.gradle.kts.bak
+grep -q 'minSdk = 24' android/app/build.gradle.kts \
+  || fail "could not raise the app's minSdk to 24"
+
 step "flutter pub get"
 "$FLUTTER" pub get || fail "the runtime packages do not resolve at this floor"
 
