@@ -55,6 +55,85 @@ jobs:
         working-directory: packages/os_intents_cli
         run: dart test
 
+  floors:
+    name: dependency lower bounds hold
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+
+      # The mirror image of the `check` job: every dependency at the LOWEST
+      # version the pubspecs permit. The bounds were only ever checked by hand
+      # (xml 6.5.0, once, via an override), and day-to-day resolution always
+      # runs the newest — so a floor that quietly stopped being true would
+      # surface in a consumer's project, not here. `swift_compiles_test`
+      # skips itself on Linux; the macOS `swift` job covers that half at the
+      # day-to-day versions.
+      - run: flutter pub downgrade
+      - run: flutter analyze
+
+      - name: test os_intents
+        working-directory: packages/os_intents
+        run: flutter test
+      - name: test os_intents_platform_interface
+        working-directory: packages/os_intents_platform_interface
+        run: flutter test
+      - name: test os_intents_ios
+        working-directory: packages/os_intents_ios
+        run: flutter test
+      - name: test os_intents_android
+        working-directory: packages/os_intents_android
+        run: flutter test
+      - name: test os_intents_gen
+        working-directory: packages/os_intents_gen
+        run: dart test
+      - name: test os_intents_cli
+        working-directory: packages/os_intents_cli
+        run: dart test
+
+  floor-flutter:
+    name: the floor Flutter still carries it
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      # Two floors, because the workspace has two. Flutter 3.35 carries
+      # Dart 3.9 — the gen/cli floor, so the whole pipeline must work there:
+      # the same cold start the `android` job runs on the pinned SDK.
+      # Flutter 3.32 carries Dart 3.8 — the runtime floor, where gen/cli do
+      # not resolve at all, so the narrower script proves what the runtime
+      # pubspecs actually claim: resolve, and compile into an APK.
+      #
+      # What neither covers is the Apple half at the floor — nothing on a
+      # Linux runner can build it, and a macOS job per floor is not worth the
+      # minutes yet. docs/verified.md says so rather than letting this job
+      # imply otherwise.
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.35.0'
+          channel: stable
+          cache: true
+      - name: the pipeline floor (Dart 3.9) reaches an APK
+        run: |
+          PLATFORMS=android FLUTTER_BIN="$(command -v flutter)" \
+            DART_BIN="$(command -v dart)" ./probe/run_cold_start.sh
+
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.32.0'
+          channel: stable
+          cache: true
+      - name: the runtime floor (Dart 3.8) resolves and compiles
+        run: FLUTTER_BIN="$(command -v flutter)" ./probe/run_floor_runtime.sh
+
   drift:
     name: generated code is current
     runs-on: ubuntu-latest

@@ -120,6 +120,16 @@ they need neither Xcode nor the Android SDK to run.
   Outside the workspace on purpose: every other check here resolves the six
   packages locally, which is not what a consumer from pub.dev gets, and that
   difference has already hidden a missing dependency once.
+- **The advertised floors, on the floor toolchains.** CI runs three checks
+  that did not exist before 2026-08-26: every dependency at the lowest version
+  the pubspecs permit (`pub downgrade`, then analyze and all six suites), the
+  full cold start on Flutter 3.35 (Dart 3.9, the gen/cli floor), and
+  [`probe/run_floor_runtime.sh`](../probe/run_floor_runtime.sh) on Flutter
+  3.32 (Dart 3.8, the runtime floor) — resolve plus `flutter build apk`,
+  since at Dart 3.8 the generator does not resolve and the runtime claim is
+  only that. What this does **not** cover: the Apple half at the floor —
+  both floor jobs run on Linux, so the oldest Flutter that has been seen to
+  build the iOS side is the pinned 3.44.8.
 - **`install` survives another tool rewriting the project.** CocoaPods
   re-serialises `project.pbxproj` on every `pod install`, so every
   `flutter build ios` reorders the file under us. Round-tripped through
