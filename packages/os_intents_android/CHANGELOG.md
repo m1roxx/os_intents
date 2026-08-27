@@ -1,3 +1,21 @@
+## 0.3.2
+
+### The floor 0.3.1 claimed now actually builds
+
+On Flutter 3.35 — the oldest Flutter this package resolves on — 0.3.1's
+Gradle script compiled the module **without its Kotlin**: the Kotlin plugin
+was never applied (newer Flutters apply built-in Kotlin themselves, older
+ones apply nothing), so the app failed at `GeneratedPluginRegistrant` with
+`cannot find symbol: OsIntentsAndroidPlugin`. The script now follows the
+built-in-Kotlin migration guide: on AGP 8 it applies the Kotlin plugin, on
+AGP 9+ it stays out of built-in Kotlin's way. Caught by the new CI job that
+builds a consumer app on the floor Flutters, and verified there.
+
+The `minSdk 24` requirement is now stated in the README rather than
+discovered from a manifest-merger error — it is Flutter's own template
+default since 3.35, so only apps created by an older Flutter have the
+one-line change to make.
+
 ## 0.3.1
 
 ### Lower SDK floor
