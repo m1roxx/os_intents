@@ -35,12 +35,26 @@ public struct IntentOutcome {
   /// Why the action did not succeed, when it did not.
   public let message: String?
 
+  /// The choices of a `needsConfirmation` answer, still in wire form.
+  ///
+  /// `[AnyHashable: Any]` elements rather than `[String: Any]`: nested
+  /// method-channel maps decode as the former, and casting to the latter
+  /// silently drops every option — the same trap the snippet decoder hit.
+  public let confirmationOptions: [[AnyHashable: Any]]
+
+  /// Spoken where no prompt can be shown; the action stays unperformed.
+  public let confirmationFallback: String?
+
   public init(wire: [String: Any]) {
     kind = wire["kind"] as? String ?? "done"
     spoken = wire["spoken"] as? String ?? wire["displayed"] as? String
     snippet = wire["spec"] as? [String: Any]
     value = wire["value"]
     message = wire["message"] as? String
+    confirmationOptions =
+      (wire["options"] as? [Any])?.compactMap { $0 as? [AnyHashable: Any] }
+      ?? []
+    confirmationFallback = wire["fallback"] as? String
   }
 
   /// What the user should be told, or nil when the action succeeded.
@@ -149,6 +163,13 @@ public enum OsIntentsError: Error, LocalizedError {
     wire: [String: Any],
     completion: @escaping (Bool) -> Void
   )
+}
+
+/// Implemented by the generated snippet reloader, for the same reason as
+/// [OsIntentsDonating]: `reload()` is a static on each generated
+/// `SnippetIntent` type, which only the app target can name.
+@objc public protocol OsIntentsSnippetReloading: NSObjectProtocol {
+  func reload(id: String) -> Bool
 }
 
 /// The single point every generated `AppIntent` struct calls into.

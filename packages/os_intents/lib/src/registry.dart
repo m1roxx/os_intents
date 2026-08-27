@@ -134,10 +134,32 @@ class OsIntents {
   ///
   /// An id with nothing published falls back to running the handler headlessly,
   /// so forgetting this costs speed, not correctness.
-  static Future<void> publishStatic(Map<String, IntentResult> results) =>
-      OsIntentsPlatform.instance.publishStaticValues({
-        for (final e in results.entries) e.key: e.value.toWire(),
-      });
+  static Future<void> publishStatic(Map<String, IntentResult> results) {
+    for (final e in results.entries) {
+      if (e.value is NeedsConfirmationResult) {
+        // The static path exists to answer instantly with nothing running —
+        // there is no handler to re-invoke with the user's choice, so a
+        // published question could never be answered.
+        throw ArgumentError.value(
+          e.value,
+          'results',
+          'Intent "${e.key}": IntentResult.needsConfirmation cannot be '
+              'published. A static answer has no handler to continue with.',
+        );
+      }
+    }
+    return OsIntentsPlatform.instance.publishStaticValues({
+      for (final e in results.entries) e.key: e.value.toWire(),
+    });
+  }
+
+  /// The label the user chose in a [IntentResult.needsConfirmation] round, or
+  /// null on the first run of the handler.
+  ///
+  /// Only meaningful while a handler is executing — it reads from the zone the
+  /// dispatcher ran it in, so calling it anywhere else answers null.
+  static String? get confirmationChoice =>
+      Zone.current[#osIntentsConfirmationChoice] as String?;
 
   /// Tells the system an intent just happened, so it can offer it back later.
   ///
@@ -170,6 +192,43 @@ class OsIntents {
   ]) => OsIntentsPlatform.instance.donate(id, {
     for (final e in args.entries) e.key: wireValue(e.value),
   });
+
+  /// Re-reads the value lists behind parameterized phrases.
+  ///
+  /// A phrase can name an entity or enum parameter — `'Open \$project in
+  /// \$app'` — and Siri matches it against values it already holds: an enum's
+  /// cases, or what the entity query's `suggested()` answered the last time it
+  /// was asked. That snapshot does not follow your data on its own. Call this
+  /// after the underlying data changes, from the same place that changed it:
+  ///
+  /// ```dart
+  /// await repo.createProject(name);
+  /// await OsIntents.refreshShortcutPhrases();
+  /// ```
+  ///
+  /// Returns whether the platform did anything — **false on Android**, where
+  /// spoken triggers go through Google's fixed capability catalogue rather
+  /// than the app's own wording, and false on iOS when no intent declares a
+  /// phrase.
+  static Future<bool> refreshShortcutPhrases() =>
+      OsIntentsPlatform.instance.refreshShortcutPhrases();
+
+  /// Asks the system to redraw a `liveSnippet` intent's card right now.
+  ///
+  /// The card already redraws itself after any of its buttons run; this is
+  /// for the third party — the app. Data changed under a card the user may be
+  /// looking at, so the app that changed it asks for the redraw:
+  ///
+  /// ```dart
+  /// await repo.complete(taskId);
+  /// await OsIntents.reloadSnippet('dueToday');
+  /// ```
+  ///
+  /// Returns whether the platform did anything — false on Android, below
+  /// iOS 26, and for an id that is not a liveSnippet intent. Nothing showing
+  /// the card is not an error, so calling it eagerly costs nothing.
+  static Future<bool> reloadSnippet(String id) =>
+      OsIntentsPlatform.instance.reloadSnippet(id);
 
   /// Puts a particular action on the Android launcher, while the app runs.
   ///
@@ -287,7 +346,18 @@ class OsIntents {
       return _unexpected('No handler registered for intent "$id". $advice');
     }
     try {
-      final result = await binding.invoke(args);
+      // The chosen confirmation label rides in on a reserved key, and reaches
+      // the handler through the zone rather than through its parameters — the
+      // generated binding decodes only what the function declares, and a
+      // choice is not a parameter of the action, it is a property of this
+      // particular run.
+      final choice = args['__osIntentsChoice'];
+      final result = choice is String
+          ? await runZoned(
+              () => binding.invoke(args),
+              zoneValues: {#osIntentsConfirmationChoice: choice},
+            )
+          : await binding.invoke(args);
       return result.toWire();
     } catch (e, st) {
       debugPrint('os_intents: handler "$id" threw: $e\n$st');

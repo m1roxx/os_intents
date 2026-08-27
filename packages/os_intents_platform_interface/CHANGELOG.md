@@ -1,3 +1,12 @@
+## Unreleased
+
+Three new methods, each with a no-op default so existing implementations keep
+compiling: `refreshShortcutPhrases()` (re-read the value lists behind
+parameterized phrases), `reloadSnippet(id)` (redraw a live card), and nothing
+for confirmation — that shape travels entirely inside the invocation wire
+format (`kind: needsConfirmation`, the `__osIntentsChoice` reserved key), so
+the interface itself did not move.
+
 ## 0.2.1
 
 ### Lower SDK floor

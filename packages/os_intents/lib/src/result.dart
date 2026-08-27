@@ -5,13 +5,14 @@ import 'wire.dart';
 /// What a handler hands back to the system.
 ///
 /// Every shape here is one the generated native code actually acts on. Two
-/// others were modelled before they were wired — a confirmation prompt and a
-/// request to open the app — and are in neither this release nor any later
-/// one, because a factory whose name promises something the system never does
-/// is worse than its absence. Both turned out to be compile-time properties of
-/// the action rather than answers a handler can give, and live on the
-/// annotation instead: `confirmBeforeRunning` and `execution`.
-/// `docs/verified.md` has the reasoning.
+/// were once modelled before they were wired — a confirmation prompt and a
+/// request to open the app — and were removed, because a factory whose name
+/// promises something the system never does is worse than its absence. Both
+/// were compile-time properties then, living on the annotation as
+/// `confirmBeforeRunning` and `execution`. iOS 26's `requestChoice` made a
+/// *runtime* confirmation real, so that one shape returned as
+/// [IntentResult.needsConfirmation] — wired, this time, on both platforms.
+/// `docs/verified.md` has the history.
 @immutable
 sealed class IntentResult {
   const IntentResult();
@@ -39,6 +40,41 @@ sealed class IntentResult {
   /// says so rather than letting it happen quietly.
   const factory IntentResult.value(Object value, {String? spoken}) =
       ValueResult;
+
+  /// Not yet: ask the user first, then run the handler again with their
+  /// answer.
+  ///
+  /// iOS 26 made this a real runtime conversation — `requestChoice` — where
+  /// before it existed only as `confirmBeforeRunning`, a compile-time property
+  /// asked before the handler ever ran. The two compose: the annotation gates
+  /// entry, this gates whatever the handler discovered once it was running.
+  ///
+  /// The system speaks [dialog] and offers [options] (or Continue/Cancel when
+  /// none are given). Choosing anything except a cancel-styled option runs the
+  /// same handler again with [OsIntents.confirmationChoice] set to the chosen
+  /// label; a cancel leaves the action unperformed. At most three rounds — a
+  /// handler that keeps asking cannot trap the user.
+  ///
+  /// ```dart
+  /// final choice = OsIntents.confirmationChoice;
+  /// if (choice == null) {
+  ///   return IntentResult.needsConfirmation(
+  ///     'Delete 12 completed tasks?',
+  ///     options: [ConfirmationOption.destructive('Delete')],
+  ///     fallback: 'Open the app to delete completed tasks.',
+  ///   );
+  /// }
+  /// await repo.clearCompleted();
+  /// return IntentResult.dialog('Deleted.');
+  /// ```
+  ///
+  /// Below iOS 26 — and on Android, which has no prompt to show — the action
+  /// stays unperformed and [fallback] (or [dialog]) is what the user hears.
+  const factory IntentResult.needsConfirmation(
+    String dialog, {
+    List<ConfirmationOption> options,
+    String? fallback,
+  }) = NeedsConfirmationResult;
 
   /// Did not succeed, and [message] is what the user is told.
   ///
@@ -99,6 +135,56 @@ final class ValueResult extends IntentResult {
     'kind': 'value',
     'value': value,
     'spoken': spoken,
+  };
+}
+
+/// One button in a [IntentResult.needsConfirmation] prompt.
+@immutable
+class ConfirmationOption {
+  const ConfirmationOption(this.label) : style = 'normal';
+
+  /// Styled as the destructive choice — red, on platforms that mark one.
+  const ConfirmationOption.destructive(this.label) : style = 'destructive';
+
+  /// Declines the action: the handler is not run again, nothing is performed.
+  ///
+  /// One is added for you when the options carry none, so most handlers never
+  /// name it — it exists for prompts whose "no" needs its own words.
+  const ConfirmationOption.cancel(this.label) : style = 'cancel';
+
+  /// What the button says, and what [OsIntents.confirmationChoice] carries
+  /// when it is chosen — compare against the same constant, not a re-typed
+  /// string.
+  final String label;
+
+  final String style;
+
+  Map<String, Object?> toWire() => {'label': label, 'style': style};
+}
+
+final class NeedsConfirmationResult extends IntentResult {
+  const NeedsConfirmationResult(
+    this.dialog, {
+    this.options = const [],
+    this.fallback,
+  });
+
+  /// The question. Spoken and shown with the choices.
+  final String dialog;
+
+  final List<ConfirmationOption> options;
+
+  /// What the user hears where no prompt can be shown — an OS before iOS 26,
+  /// or Android. The action stays unperformed there, so write it as advice
+  /// ("Open the app to…"), not as a result.
+  final String? fallback;
+
+  @override
+  Map<String, Object?> toWire() => {
+    'kind': 'needsConfirmation',
+    'spoken': dialog,
+    if (options.isNotEmpty) 'options': [for (final o in options) o.toWire()],
+    if (fallback != null) 'fallback': fallback,
   };
 }
 

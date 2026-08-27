@@ -174,6 +174,46 @@ void main() {
     });
   });
 
+  group('live snippets', () {
+    test('need showsSnippet, and cannot carry phrases yet', () {
+      final bare = IntentSpec(
+        id: 'a',
+        functionName: 'a',
+        title: 'A',
+        execution: ExecutionMode.background,
+        liveSnippet: true,
+      );
+      expect(bare.validate().single, contains('showsSnippet'));
+
+      final withPhrases = IntentSpec(
+        id: 'a',
+        functionName: 'a',
+        title: 'A',
+        execution: ExecutionMode.background,
+        showsSnippet: true,
+        liveSnippet: true,
+        phrases: [r'Do it in $app'],
+      );
+      expect(withPhrases.validate().single, contains('phrases'));
+    });
+
+    test('survives the JSON round trip', () {
+      final s = IntentSpec(
+        id: 'a',
+        functionName: 'a',
+        title: 'A',
+        execution: ExecutionMode.static_,
+        showsSnippet: true,
+        liveSnippet: true,
+      );
+      final back = IntentSpec.fromJson(s.toJson());
+      expect(back.liveSnippet, isTrue);
+      // And absent means false, so older manifests still decode.
+      final old = IntentSpec.fromJson(s.toJson()..remove('liveSnippet'));
+      expect(old.liveSnippet, isFalse);
+    });
+  });
+
   group('intent validation', () {
     test('accepts a phrase naming the app', () {
       expect(spec(phrases: [r'Add a task to $app']).validate(), isEmpty);
@@ -192,6 +232,82 @@ void main() {
       ).validate();
       expect(problems, hasLength(2));
     });
+
+    test('accepts a phrase interpolating an entity or enum parameter', () {
+      final s = spec(
+        phrases: [r'Open $project in $app', r'File as $priority in $app'],
+        params: [
+          ParamSpec(
+            name: 'project',
+            title: 'Project',
+            type: ParamType.entity,
+            entityTypeName: 'Project',
+            isRequired: false,
+          ),
+          ParamSpec(
+            name: 'priority',
+            title: 'Priority',
+            type: ParamType.enum_,
+            enumTypeName: 'Priority',
+            isRequired: false,
+          ),
+        ],
+      );
+      expect(s.validate(), isEmpty);
+    });
+
+    test('rejects a phrase interpolating two parameters', () {
+      // Apple's rule, found at app-build time: "Multiple parameters detected
+      // in phrase." The validator says it earlier and names the phrase.
+      final problems = spec(
+        phrases: [r'Add a $priority task to $project in $app'],
+        params: [
+          ParamSpec(
+            name: 'project',
+            title: 'Project',
+            type: ParamType.entity,
+            entityTypeName: 'Project',
+            isRequired: false,
+          ),
+          ParamSpec(
+            name: 'priority',
+            title: 'Priority',
+            type: ParamType.enum_,
+            enumTypeName: 'Priority',
+            isRequired: false,
+          ),
+        ],
+      ).validate();
+      expect(problems, hasLength(1));
+      expect(problems.single, contains('one per phrase'));
+    });
+
+    test('rejects a phrase naming a parameter the intent does not have', () {
+      final problems = spec(phrases: [r'Open $projcet in $app']).validate();
+      expect(problems, hasLength(1));
+      expect(problems.single, contains('no parameter of that name'));
+    });
+
+    test(
+      'rejects a phrase interpolating a parameter Siri cannot enumerate',
+      () {
+        // A String has no fixed value list — Siri would have nothing to listen
+        // for, and the phrase would compile and then never match.
+        final problems = spec(
+          phrases: [r'Add $title to $app'],
+          params: [
+            ParamSpec(
+              name: 'title',
+              title: 'Title',
+              type: ParamType.string,
+              isRequired: true,
+            ),
+          ],
+        ).validate();
+        expect(problems, hasLength(1));
+        expect(problems.single, contains('entity or an enum'));
+      },
+    );
 
     test('rejects an empty title', () {
       expect(spec(title: '   ').validate(), hasLength(1));

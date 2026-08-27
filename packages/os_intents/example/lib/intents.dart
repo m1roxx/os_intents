@@ -8,10 +8,21 @@ part 'intents.os_intents.g.dart';
 ///
 /// `Execution.background` is the whole point: the user says the phrase, the
 /// task appears, nothing takes over the screen.
+/// The parameterized phrases resolve `$project` against what
+/// [ProjectResolver.suggested] answered the last time Siri refreshed its
+/// vocabulary, and `$priority` against the enum's cases — one parameter per
+/// phrase, which is Apple's rule, not this package's. When the project list
+/// changes, call [OsIntents.refreshShortcutPhrases] — the vocabulary does not
+/// follow your data on its own.
 @AppIntent(
   title: 'Add task',
   description: 'Creates a new task in the Inbox',
-  phrases: [r'Add a task to $app', r'New $app task'],
+  phrases: [
+    r'Add a task to $app',
+    r'New $app task',
+    r'Add a task to $project in $app',
+    r'Add a $priority task in $app',
+  ],
   systemImageName: 'plus.circle',
   execution: Execution.background,
 )
@@ -147,6 +158,72 @@ Future<IntentResult> completeTask({
 }) async {
   await TaskRepo.instance.complete(taskId);
   return const IntentResult.done();
+}
+
+/// Asks before it acts, from inside the handler — the iOS 26 half of
+/// confirmation. `confirmBeforeRunning` (see [completeTask]) asks before the
+/// handler ever runs; this asks *after* the handler has looked at the data and
+/// knows what the question actually is.
+///
+/// The first run returns `needsConfirmation`; choosing anything except cancel
+/// runs the same handler again with [OsIntents.confirmationChoice] carrying
+/// the chosen label. Below iOS 26 the `fallback` line is spoken and nothing is
+/// deleted.
+@AppIntent(
+  title: 'Clear completed',
+  description: 'Deletes every completed task',
+  execution: Execution.background,
+  systemImageName: 'trash',
+)
+Future<IntentResult> clearCompleted() async {
+  final done = TaskRepo.instance.all.where((t) => t.done).length;
+  if (done == 0) return const IntentResult.dialog('Nothing to clear.');
+
+  final choice = OsIntents.confirmationChoice;
+  if (choice == null) {
+    return IntentResult.needsConfirmation(
+      'Delete $done completed task(s)?',
+      options: const [ConfirmationOption.destructive('Delete')],
+      fallback: 'Open the app to clear completed tasks.',
+    );
+  }
+  await TaskRepo.instance.clearCompleted();
+  return IntentResult.dialog('Deleted $done task(s).');
+}
+
+/// A card that stays current. `liveSnippet` costs iOS 26 — this intent simply
+/// does not exist on older systems — and buys a card the system re-renders by
+/// running the handler again: after the Complete button below finishes, and
+/// whenever the app calls [OsIntents.reloadSnippet] because the data changed
+/// under it.
+@AppIntent(
+  title: 'Task board',
+  description: 'The open tasks, as a live card',
+  execution: Execution.background,
+  systemImageName: 'rectangle.grid.1x2',
+  showsSnippet: true,
+  liveSnippet: true,
+)
+Future<IntentResult> taskBoard() async {
+  final open = TaskRepo.instance.all.where((t) => !t.done).toList();
+  return IntentResult.snippet(
+    SnippetSpec(
+      title: 'Task board',
+      subtitle: '${open.length} open',
+      rows: [for (final t in open.take(3)) SnippetRow(t.title, t.projectName)],
+      imageSystemName: 'rectangle.grid.1x2',
+      actions: [
+        if (open.isNotEmpty)
+          SnippetAction(
+            label: 'Complete first',
+            intentId: 'completeTask',
+            systemImageName: 'checkmark.circle',
+            args: {'taskId': open.first.id},
+          ),
+      ],
+    ),
+    spoken: '${open.length} open task(s)',
+  );
 }
 
 /// Lets the user say "add a task to **Groceries**" and have the OS resolve

@@ -39,8 +39,90 @@ Future<void> runSelfCheck({
   await _checkSnippetRoundTrip();
   await _checkDonation();
   await _checkSnippetButtons();
+  await _checkConfirmationRound();
+  await _checkPhraseRefresh();
+  await _checkSnippetReload();
 
   debugPrint('$_tag END');
+}
+
+/// The needsConfirmation round trip, minus the one part nothing can automate:
+/// the system prompt itself.
+///
+/// The first invocation must come back asking; a second, carrying the chosen
+/// label the way the generated Swift re-invokes, must reach the same handler
+/// with `OsIntents.confirmationChoice` set. Between those two lies everything
+/// this package owns — the wire kind, the reserved key, the zone. What is left
+/// out is `requestChoice`, which is Apple's UI and needs a finger.
+Future<void> _checkConfirmationRound() async {
+  const name = 'confirmation_round';
+  try {
+    // Seeded through the background isolate, not this one: the headless
+    // engine is a separate memory world, so a task created here would be
+    // invisible to the handler the check is about to run. The lesson of the
+    // headless_isolate check, applied in the other direction.
+    await OsIntents.debugInvokeBackground('addTask', {'title': 'done one'});
+    await OsIntents.debugInvokeBackground('completeTask', {'taskId': 't1'});
+
+    final ask = await OsIntents.debugInvokeBackground('clearCompleted');
+    if (ask == null || ask['kind'] != 'needsConfirmation') {
+      _fail(name, 'first run did not ask: $ask');
+      return;
+    }
+    final second = await OsIntents.debugInvokeBackground('clearCompleted', {
+      '__osIntentsChoice': 'Delete',
+    });
+    if (second == null || second['kind'] != 'dialog') {
+      _fail(name, 'the choice did not reach the handler: $second');
+      return;
+    }
+    _pass(name, 'asked once, then saw the choice');
+  } catch (e) {
+    _fail(name, e);
+  }
+}
+
+/// The refresh chain: Dart → channel → NSClassFromString → the generated
+/// provider's `updateAppShortcutParameters()`. True means every link held.
+///
+/// What it cannot show is Siri actually re-reading the vocabulary — nothing
+/// observable answers that short of speaking to it.
+Future<void> _checkPhraseRefresh() async {
+  const name = 'phrase_refresh';
+  try {
+    final refreshed = await OsIntents.refreshShortcutPhrases();
+    if (!refreshed) {
+      _fail(name, 'the generated refresher was not found');
+      return;
+    }
+    _pass(name, 'the provider re-read its parameterized phrases');
+  } catch (e) {
+    _fail(name, e);
+  }
+}
+
+/// The reload chain for a live card, and the refusal for everything else.
+///
+/// True for `taskBoard` means the generated reloader exists, the id matched a
+/// case, and `SnippetIntent.reload()` was called on an OS that has it. False
+/// for an id nothing declares is the other half of the contract.
+Future<void> _checkSnippetReload() async {
+  const name = 'snippet_reload';
+  try {
+    final reloaded = await OsIntents.reloadSnippet('taskBoard');
+    final unknown = await OsIntents.reloadSnippet('nothing_declares_this');
+    if (!reloaded) {
+      _fail(name, 'the live card did not reload');
+      return;
+    }
+    if (unknown) {
+      _fail(name, 'an unknown id reported success');
+      return;
+    }
+    _pass(name, 'reload reached the card, and an unknown id is refused');
+  } catch (e) {
+    _fail(name, e);
+  }
 }
 
 /// The handler must run, and must run somewhere else.

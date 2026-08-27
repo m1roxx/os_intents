@@ -1,3 +1,47 @@
+## Unreleased
+
+### Phrases that name your data
+
+A phrase can now interpolate a parameter: `'Add a task to $project in $app'`
+offers the user's own project names to Siri. One parameter per phrase — that
+is Apple's rule, enforced by their metadata extractor at app-build time, so
+the generator refuses more with a message instead. Only entities (through
+their query's `suggested()`) and enums qualify, because Siri needs a fixed
+value list to listen for.
+
+The vocabulary does not follow your data on its own:
+`OsIntents.refreshShortcutPhrases()` asks the system to re-read it, and the
+new `phrase_refresh` device check proves the whole chain holds.
+
+### Ask, then continue: `IntentResult.needsConfirmation`
+
+A handler that ran, looked at the data, and wants to ask before continuing
+can now return `IntentResult.needsConfirmation('Delete 12 tasks?', options:
+[...], fallback: '...')`. On iOS 26 the system shows the choices
+(`requestChoice`); anything except a cancel-styled option runs the same
+handler again with `OsIntents.confirmationChoice` carrying the chosen label,
+capped at three rounds. Below iOS 26 — and on Android, where an AppFunction
+has no user in front of it — the action stays unperformed and the fallback is
+what the user hears. Composes with `confirmBeforeRunning`, which still gates
+entry before the handler runs at all.
+
+Publishing one with `publishStatic` throws: a static answer has no handler to
+continue with.
+
+### Live cards: `liveSnippet`
+
+`@AppIntent(showsSnippet: true, liveSnippet: true)` turns the card into an
+iOS 26 `SnippetIntent`: the system re-renders it by running the handler again
+after any of its buttons completes, and `OsIntents.reloadSnippet(id)` asks
+for a redraw when the app changes the data underneath it. Opt-in per intent
+because it raises that one intent's floor to iOS 26 — the rest of the app
+keeps its 16 floor — and it cannot carry phrases yet, because the generated
+provider is iOS 16 code and cannot name a 26-floor type.
+
+`FakeOsIntentsPlatform` records all three: `phraseRefreshes`,
+`snippetReloads`, and confirmation rounds drive through `invokeIntent` like
+everything else.
+
 ## 0.3.1
 
 ### Lower SDK floor

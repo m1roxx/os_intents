@@ -70,13 +70,13 @@ On Android it publishes **dynamic** shortcuts from Dart
 (`pushDynamicShortcut`); AppFunctions is a stub marked planned, for the same
 alpha-toolchain reason this project gates it behind `--android`.
 
-No entities, no queries. One capability nothing else has, this project
-included: **confirmation round-trips** on iOS 26 —
-`needsConfirmation(dialog:, options:)` re-invokes the same handler with the
-user's choice, capped at three rounds so a handler cannot trap the user, with
-a spoken fallback where prompts do not exist. This project's
-`confirmBeforeRunning` is the iOS 16 single-shot version of the idea; the
-round-trip is the natural next step when an iOS 26 floor is worth it.
+No entities, no queries. It was first to **confirmation round-trips** on
+iOS 26 — `needsConfirmation(dialog:, options:)` re-invoking the same handler
+with the user's choice, capped at three rounds, with a spoken fallback where
+prompts do not exist. This project borrowed the idea the day after this
+reading: `IntentResult.needsConfirmation` now does the same on
+`requestChoice`, composing with the iOS 16 `confirmBeforeRunning` single-shot
+rather than replacing it.
 
 Its README also carries the cleanest public statement of the constraint this
 whole space is built on: "App Intents metadata is compiled statically — Siri
@@ -104,9 +104,10 @@ dialogs, no parameters beyond an entity id, no donations. Its one distinctive
 piece is the entity store: Dart `populate()`s id+label pairs into a
 plugin-managed native store that hand-written `EntityQuery` structs read, and
 a storage listener calls `updateAppShortcutParameters()` so **parameterized
-phrases re-resolve when the entity list changes**. That refresh trigger is the
-thing to take: this project does not support parameterized phrases yet, and
-the day they land, that listener-shaped hook is the missing half.
+phrases re-resolve when the entity list changes**. That refresh trigger was
+the thing to take, and it was taken the day after this reading:
+`OsIntents.refreshShortcutPhrases()` is that hook, landed alongside
+parameterized phrases.
 
 Also a marketing lesson rather than a technical one: a 15-minute recipe and a
 good name out-adopted every deeper package in the niche for a year.
@@ -132,10 +133,18 @@ the one package with a comparable engine makes it opt-in.
 
 ## The borrow list
 
-Recorded so the ideas are not re-derived: the App-Group cache lane for file
-parameters (app_intents); confirmation round-trips with a round cap
-(flutter_assistant_intents, iOS 26); the GENERATED-marker cleanup rule
-(flutter_assistant_intents); the entity-store listener that refreshes
-parameterized phrases (intelligence); a dependency-free annotations split so
-domain packages can annotate without depending on Flutter
-(app_intents_annotations).
+Recorded so the ideas are not re-derived — and two of them were borrowed the
+next day (2026-08-27): **confirmation round-trips with a round cap**
+(flutter_assistant_intents' idea, landed here as
+`IntentResult.needsConfirmation` on iOS 26's `requestChoice`, three-round cap
+and spoken fallback included) and **the phrase-vocabulary refresh**
+(intelligence's `updateAppShortcutParameters()` listener, landed as
+`OsIntents.refreshShortcutPhrases()` alongside parameterized phrases).
+
+Still on the list: the App-Group cache lane for file parameters
+(app_intents) — though this architecture may never need it: files are staged
+by generated Swift running in the app's own process, headless launches
+included, so the cross-process problem the cache solves does not arise here;
+the GENERATED-marker cleanup rule (flutter_assistant_intents); a
+dependency-free annotations split so domain packages can annotate without
+depending on Flutter (app_intents_annotations).

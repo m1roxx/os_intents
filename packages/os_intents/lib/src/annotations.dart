@@ -53,6 +53,7 @@ class AppIntent {
     this.identifier,
     this.showsInSpotlight = true,
     this.showsSnippet = false,
+    this.liveSnippet = false,
     this.providesDialog = true,
     this.confirmBeforeRunning,
     this.returns,
@@ -90,6 +91,20 @@ class AppIntent {
   /// With this false, an `IntentResult.snippet` still speaks its `spoken` text
   /// — the card is simply not shown.
   final bool showsSnippet;
+
+  /// Whether the card stays current: re-rendered by the system after any of
+  /// its buttons run, and on [OsIntents.reloadSnippet].
+  ///
+  /// **Costs iOS 26** — `SnippetIntent` is where Apple put live cards, so
+  /// declaring this raises *this intent's* floor to 26 (the intent simply does
+  /// not exist on older systems; everything else in the app keeps its 16
+  /// floor). Needs [showsSnippet], and cannot carry `phrases` yet: the phrase
+  /// provider is iOS 16 code and cannot name an iOS 26 type.
+  ///
+  /// The re-render runs your handler again with the same arguments and shows
+  /// the fresh card it returns — so a "Due today" card whose Complete button
+  /// removed a task draws itself with that task gone.
+  final bool liveSnippet;
 
   /// Whether this intent can answer with spoken/displayed text at all.
   ///

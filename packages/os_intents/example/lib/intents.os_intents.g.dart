@@ -43,6 +43,14 @@ final IntentRegistry $osIntentsRegistry = IntentRegistry({
       taskId: _require(args['taskId'] as String?, 'taskId'),
     ),
   ),
+  'clearCompleted': IntentBinding(
+    id: 'clearCompleted',
+    invoke: (args) => clearCompleted(),
+  ),
+  'taskBoard': IntentBinding(
+    id: 'taskBoard',
+    invoke: (args) => taskBoard(),
+  ),
 }, entities: {
   'Project': EntityBinding(
     typeName: 'Project',

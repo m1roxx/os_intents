@@ -31,4 +31,28 @@
         android:data="osintents://intent/countOpenTasks" />
   </shortcut>
 
+  <shortcut
+      android:shortcutId="clearCompleted"
+      android:enabled="true"
+      android:shortcutShortLabel="@string/os_intents_clearCompleted_label_short"
+      android:shortcutLongLabel="@string/os_intents_clearCompleted_label_long">
+    <intent
+        android:action="dev.osintents.action.RUN"
+        android:targetPackage="dev.osintents.os_intents_example"
+        android:targetClass="dev.osintents.os_intents_example.MainActivity"
+        android:data="osintents://intent/clearCompleted" />
+  </shortcut>
+
+  <shortcut
+      android:shortcutId="taskBoard"
+      android:enabled="true"
+      android:shortcutShortLabel="@string/os_intents_taskBoard_label_short"
+      android:shortcutLongLabel="@string/os_intents_taskBoard_label_long">
+    <intent
+        android:action="dev.osintents.action.RUN"
+        android:targetPackage="dev.osintents.os_intents_example"
+        android:targetClass="dev.osintents.os_intents_example.MainActivity"
+        android:data="osintents://intent/taskBoard" />
+  </shortcut>
+
 </shortcuts>

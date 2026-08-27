@@ -1,3 +1,23 @@
+## Unreleased
+
+### Parameterized phrases, confirmation rounds, live cards
+
+The Swift emitter grew three shapes, each measured against the real SDK by
+`swift_compiles_test` before it was written down:
+
+- `$name` in a phrase becomes `\(\.$name)` — and the validator enforces the
+  rule Apple only reveals at app-build time: **one parameter per phrase**
+  ("Multiple parameters detected in phrase"), which `swiftc -typecheck`
+  happily accepts. A provider now brings an `OsIntentsPhraseRefresher` with
+  it, so the vocabulary can be re-read from Dart.
+- Every generated `perform()` resolves `needsConfirmation` rounds through one
+  `AppIntent` extension: `requestChoice` on iOS 26 (options, cancel styles, a
+  three-round cap), the spoken fallback below.
+- `liveSnippet: true` emits the intent at an iOS 26 floor with a companion
+  `SnippetIntent` struct carrying the same parameters, and gates every
+  cross-file reference to the 26-floor type — the donor and the button
+  builder now version-gate per intent.
+
 ## 0.3.1
 
 ### Lower SDK floor

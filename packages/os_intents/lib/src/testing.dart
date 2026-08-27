@@ -189,6 +189,28 @@ class FakeOsIntentsPlatform extends OsIntentsPlatform {
     return true;
   }
 
+  /// Ids passed to [OsIntents.reloadSnippet], in order.
+  final List<String> snippetReloads = [];
+
+  @override
+  Future<bool> reloadSnippet(String id) async {
+    snippetReloads.add(id);
+    return true;
+  }
+
+  /// How many times [OsIntents.refreshShortcutPhrases] was called.
+  ///
+  /// A count rather than a boolean, because the interesting assertion is
+  /// usually "the code that changed the data also refreshed the vocabulary,
+  /// once" — a flag cannot catch the loop that refreshes per row.
+  int phraseRefreshes = 0;
+
+  @override
+  Future<bool> refreshShortcutPhrases() async {
+    phraseRefreshes++;
+    return true;
+  }
+
   @override
   Future<bool> pushDynamicShortcut(Map<String, Object?> shortcut) async {
     if (shortcutSlots == 0) return false;

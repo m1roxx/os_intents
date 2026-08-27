@@ -59,6 +59,10 @@ class TaskRepo {
     }
   }
 
+  Future<void> clearCompleted() async {
+    _tasks.removeWhere((t) => t.done);
+  }
+
   Future<List<Task>> dueToday() async {
     final now = DateTime.now();
     return _tasks

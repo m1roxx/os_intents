@@ -21,6 +21,7 @@ IntentSpec intent({
   String? systemImageName,
   ParamType? returnType,
   bool showsSnippet = false,
+  bool liveSnippet = false,
   bool providesDialog = true,
   String? confirmBeforeRunning,
 }) => IntentSpec(
@@ -33,6 +34,7 @@ IntentSpec intent({
   systemImageName: systemImageName,
   returnType: returnType,
   showsSnippet: showsSnippet,
+  liveSnippet: liveSnippet,
   providesDialog: providesDialog,
   confirmBeforeRunning: confirmBeforeRunning,
 );
@@ -219,6 +221,51 @@ void main() {
       expect(out, contains('Int(due.timeIntervalSince1970 * 1000)'));
     });
 
+    test('a live snippet raises the floor and hands over a SnippetIntent', () {
+      final out = intentsFor(
+        manifest(
+          intents: [
+            intent(
+              id: 'dueToday',
+              execution: ExecutionMode.static_,
+              showsSnippet: true,
+              liveSnippet: true,
+            ),
+          ],
+        ),
+      );
+      // The intent itself moves to 26 — it simply does not exist below.
+      expect(
+        out,
+        contains(
+          '@available(iOS 26.0, macOS 26.0, *)\n'
+          'struct DueTodayOsIntent: AppIntent {',
+        ),
+      );
+      expect(out, contains('ShowsSnippetIntent'));
+      expect(out, contains('snippetIntent: osIntentsCard'));
+      // The companion card, re-run by the system to redraw.
+      expect(out, contains('struct DueTodayOsIntentSnippet: SnippetIntent {'));
+      expect(out, contains('static let isDiscoverable = false'));
+      // A static parent's card answers from the store first, like the parent.
+      expect(out, contains('staticOutcome(for: "dueToday")'));
+    });
+
+    test('a plain snippet keeps the 16 floor and the view path', () {
+      final out = intentsFor(manifest(intents: [intent(showsSnippet: true)]));
+      expect(out, contains('@available(iOS 16.0, macOS 13.0, *)'));
+      expect(out, contains('ShowsSnippetView'));
+      expect(out, isNot(contains('SnippetIntent')));
+    });
+
+    test('a handler that asks resolves through the confirmation extension', () {
+      final out = intentsFor(manifest(intents: [intent()]));
+      expect(out, contains('osIntentsResolveConfirmation'));
+      expect(out, contains('requestChoice'));
+      // Re-invoked with the same args plus the chosen label.
+      expect(out, contains('"__osIntentsChoice"'));
+    });
+
     test('entities travel as their identifier', () {
       final out = intentsFor(
         manifest(
@@ -263,7 +310,9 @@ void main() {
       );
       expect(out, isNot(contains('ProvidesDialog')));
       expect(out, contains('return .result()'));
-      expect(out, isNot(contains('dialog:')));
+      // Scoped to what perform() returns: the confirmation resolver higher up
+      // in the file legitimately says `dialog:` when it asks the user.
+      expect(out, isNot(contains('.result(dialog:')));
     });
 
     test('combines with a declared return type but no dialog', () {
@@ -524,6 +573,44 @@ void main() {
         ),
       );
       expect(out, contains('systemImageName: "app.badge"'));
+    });
+
+    test(r'a $parameter placeholder becomes a phrase interpolation', () {
+      final out = shortcutsFor(
+        manifest(
+          intents: [
+            intent(
+              phrases: [r'Open $project in $app'],
+              params: [
+                param(
+                  'project',
+                  type: ParamType.entity,
+                  entityTypeName: 'Project',
+                  required: false,
+                ),
+              ],
+            ),
+          ],
+        ),
+      );
+      expect(out, contains(r'"Open \(\.$project) in \(.applicationName)"'));
+    });
+
+    test('a provider brings the phrase refresher with it', () {
+      final out = shortcutsFor(
+        manifest(
+          intents: [
+            intent(phrases: [r'Do it in $app']),
+          ],
+        ),
+      );
+      expect(out, contains('@objc(OsIntentsPhraseRefresher)'));
+      expect(out, contains('updateAppShortcutParameters()'));
+    });
+
+    test('no provider, no refresher: the plugin reports false instead', () {
+      final out = shortcutsFor(manifest(intents: [intent()]));
+      expect(out, isNot(contains('OsIntentsPhraseRefresher')));
     });
 
     test('quotes in a title cannot break out of the Swift literal', () {

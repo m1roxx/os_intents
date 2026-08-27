@@ -61,6 +61,25 @@ abstract class OsIntentsPlatform extends PlatformInterface {
   /// route it to.
   Future<bool> donate(String id, Map<String, Object?> args);
 
+  /// Re-reads the value lists behind parameterized phrases.
+  ///
+  /// A phrase like "Open \$project in \$app" is matched against values Siri
+  /// already holds — an enum's cases, or what the entity query's `suggested()`
+  /// answered last time. This asks the system to ask again, so an app whose
+  /// data changed calls it and the vocabulary follows.
+  ///
+  /// Returns whether the platform did anything. False on Android, where
+  /// phrases have no counterpart, and false on iOS when no intent declares a
+  /// phrase — no provider, no vocabulary to refresh.
+  Future<bool> refreshShortcutPhrases();
+
+  /// Asks the system to redraw a liveSnippet intent's card.
+  ///
+  /// Returns whether the platform did anything. False on Android and below
+  /// iOS 26, and false when [id] names no liveSnippet intent — an app data
+  /// change that nothing is showing costs nothing.
+  Future<bool> reloadSnippet(String id);
+
   /// Publishes a launcher shortcut the app manages itself.
   ///
   /// Returns whether the platform did anything. False on iOS, and not as a
@@ -119,6 +138,12 @@ class _UnimplementedOsIntents extends OsIntentsPlatform {
 
   @override
   Future<bool> donate(String id, Map<String, Object?> args) async => false;
+
+  @override
+  Future<bool> refreshShortcutPhrases() async => false;
+
+  @override
+  Future<bool> reloadSnippet(String id) async => false;
 
   @override
   Future<bool> pushDynamicShortcut(Map<String, Object?> shortcut) async =>

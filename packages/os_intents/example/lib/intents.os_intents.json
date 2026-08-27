@@ -10,12 +10,15 @@
       "description": "Creates a new task in the Inbox",
       "phrases": [
         "Add a task to $app",
-        "New $app task"
+        "New $app task",
+        "Add a task to $project in $app",
+        "Add a $priority task in $app"
       ],
       "execution": "background",
       "systemImageName": "plus.circle",
       "showsInSpotlight": true,
       "showsSnippet": false,
+      "liveSnippet": false,
       "providesDialog": true,
       "androidShortcut": true,
       "params": [
@@ -59,6 +62,7 @@
       "systemImageName": "calendar",
       "showsInSpotlight": true,
       "showsSnippet": true,
+      "liveSnippet": false,
       "providesDialog": true,
       "androidShortcut": true,
       "params": []
@@ -73,6 +77,7 @@
       "systemImageName": "figure.run",
       "showsInSpotlight": true,
       "showsSnippet": false,
+      "liveSnippet": false,
       "providesDialog": true,
       "androidShortcut": true,
       "params": [
@@ -112,6 +117,7 @@
       "execution": "background",
       "showsInSpotlight": true,
       "showsSnippet": false,
+      "liveSnippet": false,
       "providesDialog": true,
       "returnType": "int_",
       "androidShortcut": true,
@@ -126,6 +132,7 @@
       "execution": "background",
       "showsInSpotlight": true,
       "showsSnippet": false,
+      "liveSnippet": false,
       "providesDialog": true,
       "confirmBeforeRunning": "Mark this task as done?",
       "androidShortcut": true,
@@ -137,6 +144,36 @@
           "isRequired": true
         }
       ]
+    },
+    {
+      "id": "clearCompleted",
+      "functionName": "clearCompleted",
+      "title": "Clear completed",
+      "description": "Deletes every completed task",
+      "phrases": [],
+      "execution": "background",
+      "systemImageName": "trash",
+      "showsInSpotlight": true,
+      "showsSnippet": false,
+      "liveSnippet": false,
+      "providesDialog": true,
+      "androidShortcut": true,
+      "params": []
+    },
+    {
+      "id": "taskBoard",
+      "functionName": "taskBoard",
+      "title": "Task board",
+      "description": "The open tasks, as a live card",
+      "phrases": [],
+      "execution": "background",
+      "systemImageName": "rectangle.grid.1x2",
+      "showsInSpotlight": true,
+      "showsSnippet": true,
+      "liveSnippet": true,
+      "providesDialog": true,
+      "androidShortcut": true,
+      "params": []
     }
   ],
   "entities": [

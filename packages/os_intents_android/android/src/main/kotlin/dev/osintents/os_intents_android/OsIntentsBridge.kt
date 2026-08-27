@@ -21,6 +21,13 @@ data class IntentOutcome(
     val snippet: Map<String, Any?>?,
     /** Why the action did not succeed, when it did not. */
     val message: String? = null,
+    /**
+     * Spoken where a `needsConfirmation` answer cannot ask — which is
+     * everywhere on Android: an AppFunction has no user in front of it to
+     * choose. The action stays unperformed and this is what the agent is
+     * told.
+     */
+    val confirmationFallback: String? = null,
 ) {
     /**
      * What the user should be told, or null when the action succeeded.
@@ -32,10 +39,14 @@ data class IntentOutcome(
      * matters to the log, not to the person listening.
      */
     val failureMessage: String?
-        get() = if (kind == "failure" || kind == "error") {
-            message ?: "The action could not be completed."
-        } else {
-            null
+        get() = when (kind) {
+            "failure", "error" -> message ?: "The action could not be completed."
+            // A question with nobody to ask: iOS 26 shows the choices, but an
+            // AppFunction runs for an agent, headless. Unperformed, and the
+            // handler's fallback line is the explanation the agent relays.
+            "needsConfirmation" ->
+                confirmationFallback ?: spoken ?: "This action needs confirmation in the app."
+            else -> null
         }
 
     companion object {
@@ -45,6 +56,7 @@ data class IntentOutcome(
             spoken = wire["spoken"] as? String ?: wire["displayed"] as? String,
             snippet = wire["spec"] as? Map<String, Any?>,
             message = wire["message"] as? String,
+            confirmationFallback = wire["fallback"] as? String,
         )
     }
 }

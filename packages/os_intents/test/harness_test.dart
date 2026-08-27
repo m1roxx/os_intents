@@ -136,6 +136,28 @@ void main() {
       );
     });
 
+    test('needsConfirmation carries the question, options and fallback', () {
+      const r = IntentResult.needsConfirmation(
+        'Delete 12 tasks?',
+        options: [
+          ConfirmationOption.destructive('Delete'),
+          ConfirmationOption.cancel('Keep them'),
+        ],
+        fallback: 'Open the app to delete tasks.',
+      );
+      // The generated Swift resolver reads exactly these keys; rename one and
+      // the prompt silently loses its choices.
+      expect(r.toWire(), {
+        'kind': 'needsConfirmation',
+        'spoken': 'Delete 12 tasks?',
+        'options': [
+          {'label': 'Delete', 'style': 'destructive'},
+          {'label': 'Keep them', 'style': 'cancel'},
+        ],
+        'fallback': 'Open the app to delete tasks.',
+      });
+    });
+
     test('snippet flattens rows', () {
       const r = IntentResult.snippet(
         SnippetSpec(title: 'Due today', rows: [SnippetRow('Open', '3')]),

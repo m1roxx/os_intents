@@ -302,6 +302,10 @@ class ParamSpec {
   );
 }
 
+/// A `$name` placeholder in a phrase. `$app` is the app's own name; anything
+/// else names a parameter of the intent.
+final RegExp phrasePlaceholder = RegExp(r'\$([A-Za-z_][A-Za-z0-9_]*)');
+
 class IntentSpec {
   IntentSpec({
     required this.id,
@@ -313,6 +317,7 @@ class IntentSpec {
     this.systemImageName,
     this.showsInSpotlight = true,
     this.showsSnippet = false,
+    this.liveSnippet = false,
     this.providesDialog = true,
     this.confirmBeforeRunning,
     this.returnType,
@@ -330,6 +335,19 @@ class IntentSpec {
   final String? systemImageName;
   final bool showsInSpotlight;
   final bool showsSnippet;
+
+  /// Whether the card is a `SnippetIntent`: re-rendered by the system after a
+  /// button on it runs, and on demand from Dart. Raises this intent's floor to
+  /// iOS 26 — the struct is emitted `@available` 26 and simply does not exist
+  /// below it.
+  final bool liveSnippet;
+
+  /// The availability floor of everything generated for this intent.
+  ///
+  /// Every file that names [swiftTypeName] gates on this: the type itself is
+  /// emitted at this floor, so a 16-floor context naming a 26-floor type is a
+  /// compile error in a file the user cannot edit.
+  String get swiftFloor => liveSnippet ? '26.0' : '16.0';
 
   /// Whether the generated `perform()` declares `ProvidesDialog` and attaches
   /// a dialog to its `.result(...)`.
@@ -464,6 +482,46 @@ class IntentSpec {
           'Apple requires every phrase to name the app.',
         );
       }
+      // `$name` beyond `$app` interpolates a parameter into the phrase —
+      // "Open $project in $app" — which Siri can only offer when it already
+      // knows the possible values. A closed enum always qualifies; an entity
+      // qualifies through its query (whose absence `validateEntityUse` already
+      // reports for any entity parameter). Anything else has no value list to
+      // speak, so it is refused here rather than compiled into a phrase Siri
+      // silently never matches.
+      // One parameter per phrase, beyond `$app`. Not this package's rule:
+      // Apple's metadata extractor fails the *app build* with "Multiple
+      // parameters detected in phrase. A single phrase can only use a single
+      // parameter" — measured, because `swiftc -typecheck` accepts the same
+      // Swift happily. Catching it here turns a build error in a generated
+      // file into a message naming the phrase.
+      final interpolated = [
+        for (final m in phrasePlaceholder.allMatches(p))
+          if (m.group(1) != 'app') m.group(1)!,
+      ];
+      if (interpolated.length > 1) {
+        problems.add(
+          'Phrase "$p" on intent "$id" interpolates '
+          '${interpolated.length} parameters. Apple allows one per phrase '
+          '(plus \$app) — split it into one phrase per parameter.',
+        );
+      }
+      for (final name in interpolated) {
+        final param = params.where((q) => q.name == name).firstOrNull;
+        if (param == null) {
+          problems.add(
+            'Phrase "$p" on intent "$id" interpolates "\$$name", but the '
+            'intent has no parameter of that name.',
+          );
+        } else if (param.type != ParamType.entity &&
+            param.type != ParamType.enum_) {
+          problems.add(
+            'Phrase "$p" on intent "$id" interpolates "\$$name", which is a '
+            '${param.type.name}. Only an entity or an enum can appear in a '
+            'phrase — Siri needs a fixed set of values to listen for.',
+          );
+        }
+      }
     }
     final seen = <String>{};
     for (final p in params) {
@@ -484,6 +542,19 @@ class IntentSpec {
         'intent exists to answer instantly from published state with nothing '
         'running, and it has no side effect to guard — the prompt would cost '
         'the only thing that mode buys.',
+      );
+    }
+    if (liveSnippet && !showsSnippet) {
+      problems.add(
+        'Intent "$id" declares liveSnippet without showsSnippet. A live card '
+        'is still a card — declare both.',
+      );
+    }
+    if (liveSnippet && phrases.isNotEmpty) {
+      problems.add(
+        'Intent "$id" declares liveSnippet and phrases. The phrase provider '
+        'is iOS 16 code and cannot name an iOS 26 type, so a live-snippet '
+        'intent cannot have spoken phrases yet.',
       );
     }
     if (returnType != null && !returnType!.canReturn) {
@@ -508,6 +579,7 @@ class IntentSpec {
     if (systemImageName != null) 'systemImageName': systemImageName,
     'showsInSpotlight': showsInSpotlight,
     'showsSnippet': showsSnippet,
+    'liveSnippet': liveSnippet,
     'providesDialog': providesDialog,
     if (confirmBeforeRunning != null)
       'confirmBeforeRunning': confirmBeforeRunning,
@@ -527,6 +599,7 @@ class IntentSpec {
     systemImageName: j['systemImageName'] as String?,
     showsInSpotlight: j['showsInSpotlight'] as bool? ?? true,
     showsSnippet: j['showsSnippet'] as bool? ?? false,
+    liveSnippet: j['liveSnippet'] as bool? ?? false,
     providesDialog: j['providesDialog'] as bool? ?? true,
     confirmBeforeRunning: j['confirmBeforeRunning'] as String?,
     returnType: switch (j['returnType']) {

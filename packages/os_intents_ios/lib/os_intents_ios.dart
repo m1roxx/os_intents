@@ -100,6 +100,22 @@ class OsIntentsIos extends OsIntentsPlatform {
       }) ??
       false;
 
+  /// Asks the generated provider to re-read its parameterized phrases.
+  ///
+  /// Foreground channel for the same reason as [donate]: a vocabulary refresh
+  /// follows the user changing data in the app, so the app is on screen.
+  /// False when nothing generated declares a phrase — no provider exists, and
+  /// there is nothing to refresh.
+  @override
+  Future<bool> refreshShortcutPhrases() async =>
+      await _foreground.invokeMethod<bool>('refreshShortcutPhrases') ?? false;
+
+  /// Asks the generated reloader to redraw a live card.
+  @override
+  Future<bool> reloadSnippet(String id) async =>
+      await _foreground.invokeMethod<bool>('reloadSnippet', {'id': id}) ??
+      false;
+
   /// iOS has no launcher shortcuts to publish, and says so rather than
   /// pretending.
   ///

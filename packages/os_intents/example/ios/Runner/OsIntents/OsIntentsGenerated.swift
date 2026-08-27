@@ -8,6 +8,71 @@ import Foundation
 import os_intents_ios
 
 @available(iOS 16.0, macOS 13.0, *)
+extension AppIntent {
+  func osIntentsResolveConfirmation(
+    _ first: IntentOutcome,
+    reinvoke: ([String: Any?]) async throws -> IntentOutcome
+  ) async throws -> IntentOutcome {
+    var outcome = first
+    guard outcome.kind == "needsConfirmation" else { return outcome }
+    guard #available(iOS 26.0, macOS 26.0, *) else {
+      return IntentOutcome(wire: [
+        "kind": "dialog",
+        "spoken": outcome.confirmationFallback ?? outcome.spoken ?? "",
+      ])
+    }
+    var rounds = 0
+    while outcome.kind == "needsConfirmation", rounds < 3 {
+      var options: [IntentChoiceOption] = []
+      var labels: [String] = []
+      var cancels: [Bool] = []
+      for raw in outcome.confirmationOptions {
+        guard let label = raw["label"] as? String else { continue }
+        let style = raw["style"] as? String
+        options.append(IntentChoiceOption(
+          title: LocalizedStringResource(stringLiteral: label),
+          style: style == "destructive" ? .destructive
+            : style == "cancel" ? .cancel : .default
+        ))
+        labels.append(label)
+        cancels.append(style == "cancel")
+      }
+      // No options means a plain yes/no; and a prompt with no way out is not
+      // offered, so a cancel is appended where the handler named none.
+      if options.isEmpty {
+        options = [IntentChoiceOption(title: "Continue"), .cancel]
+        labels = ["Continue", ""]
+        cancels = [false, true]
+      } else if !cancels.contains(true) {
+        options.append(.cancel)
+        labels.append("")
+        cancels.append(true)
+      }
+      let chosen = try await requestChoice(
+        between: options,
+        dialog: IntentDialog(stringLiteral: outcome.spoken ?? "")
+      )
+      guard let index = options.firstIndex(of: chosen), !cancels[index] else {
+        // Declined: unperformed, and quiet unless the handler wrote advice.
+        return IntentOutcome(wire: [
+          "kind": "dialog",
+          "spoken": outcome.confirmationFallback ?? "",
+        ])
+      }
+      outcome = try await reinvoke(["__osIntentsChoice": labels[index]])
+      rounds += 1
+    }
+    if outcome.kind == "needsConfirmation" {
+      return IntentOutcome(wire: [
+        "kind": "dialog",
+        "spoken": outcome.confirmationFallback ?? outcome.spoken ?? "",
+      ])
+    }
+    return outcome
+  }
+}
+
+@available(iOS 16.0, macOS 13.0, *)
 struct AddTaskOsIntent: AppIntent {
   static let title: LocalizedStringResource = "Add task"
   static let description = IntentDescription("Creates a new task in the Inbox")
@@ -31,15 +96,24 @@ struct AddTaskOsIntent: AppIntent {
   }
 
   func perform() async throws -> some IntentResult & ProvidesDialog {
-    let outcome = try await OsIntentsBridge.shared.invokeBackground(
+    let osIntentsArgs: [String: Any?] = [
+      "title": title,
+      "dueDate": dueDate.map { Int($0.timeIntervalSince1970 * 1000) },
+      "project": project?.id,
+      "priority": priority?.rawValue,
+    ]
+    let osIntentsFirst = try await OsIntentsBridge.shared.invokeBackground(
       id: "addTask",
-      args: [
-        "title": title,
-        "dueDate": dueDate.map { Int($0.timeIntervalSince1970 * 1000) },
-        "project": project?.id,
-        "priority": priority?.rawValue,
-      ]
+      args: osIntentsArgs
     )
+    let outcome = try await osIntentsResolveConfirmation(
+      osIntentsFirst
+    ) { choice in
+      try await OsIntentsBridge.shared.invokeBackground(
+        id: "addTask",
+        args: osIntentsArgs.merging(choice) { _, chosen in chosen }
+      )
+    }
     return .result(dialog: IntentDialog(stringLiteral: outcome.spoken ?? ""))
   }
 }
@@ -62,10 +136,19 @@ struct DueTodayOsIntent: AppIntent {
     // Nothing published yet — usually a first run, before the
     // app has had a chance to call publishStatic. Fall back to
     // running the handler rather than answering with silence.
-    let outcome = try await OsIntentsBridge.shared.invokeBackground(
+    let osIntentsArgs: [String: Any?] = [:]
+    let osIntentsFirst = try await OsIntentsBridge.shared.invokeBackground(
       id: "dueToday",
-      args: [:]
+      args: osIntentsArgs
     )
+    let outcome = try await osIntentsResolveConfirmation(
+      osIntentsFirst
+    ) { choice in
+      try await OsIntentsBridge.shared.invokeBackground(
+        id: "dueToday",
+        args: osIntentsArgs.merging(choice) { _, chosen in chosen }
+      )
+    }
     return .result(dialog: IntentDialog(stringLiteral: outcome.spoken ?? ""), view: OsIntentsSnippetView(
         wire: outcome.snippet,
         button: OsIntentsSnippetActions.builder
@@ -96,15 +179,24 @@ struct LogRunOsIntent: AppIntent {
   }
 
   func perform() async throws -> some IntentResult & ProvidesDialog {
-    let outcome = try await OsIntentsBridge.shared.invokeBackground(
+    let osIntentsArgs: [String: Any?] = [
+      "route": route.absoluteString,
+      "elapsed": Int(elapsed.converted(to: .seconds).value * 1_000_000),
+      "distance": distance.converted(to: .meters).value,
+      "photo": OsIntentsFiles.wire(photo),
+    ]
+    let osIntentsFirst = try await OsIntentsBridge.shared.invokeBackground(
       id: "logRun",
-      args: [
-        "route": route.absoluteString,
-        "elapsed": Int(elapsed.converted(to: .seconds).value * 1_000_000),
-        "distance": distance.converted(to: .meters).value,
-        "photo": OsIntentsFiles.wire(photo),
-      ]
+      args: osIntentsArgs
     )
+    let outcome = try await osIntentsResolveConfirmation(
+      osIntentsFirst
+    ) { choice in
+      try await OsIntentsBridge.shared.invokeBackground(
+        id: "logRun",
+        args: osIntentsArgs.merging(choice) { _, chosen in chosen }
+      )
+    }
     return .result(dialog: IntentDialog(stringLiteral: outcome.spoken ?? ""))
   }
 }
@@ -117,10 +209,19 @@ struct CountOpenTasksOsIntent: AppIntent {
   static let openAppWhenRun = false
 
   func perform() async throws -> some IntentResult & ReturnsValue<Int> & ProvidesDialog {
-    let outcome = try await OsIntentsBridge.shared.invokeBackground(
+    let osIntentsArgs: [String: Any?] = [:]
+    let osIntentsFirst = try await OsIntentsBridge.shared.invokeBackground(
       id: "countOpenTasks",
-      args: [:]
+      args: osIntentsArgs
     )
+    let outcome = try await osIntentsResolveConfirmation(
+      osIntentsFirst
+    ) { choice in
+      try await OsIntentsBridge.shared.invokeBackground(
+        id: "countOpenTasks",
+        args: osIntentsArgs.merging(choice) { _, chosen in chosen }
+      )
+    }
     return .result(value: outcome.intValue ?? 0, dialog: IntentDialog(stringLiteral: outcome.spoken ?? ""))
   }
 }
@@ -147,13 +248,97 @@ struct CompleteTaskOsIntent: AppIntent {
     } else {
       try await requestConfirmation()
     }
-    let outcome = try await OsIntentsBridge.shared.invokeBackground(
+    let osIntentsArgs: [String: Any?] = [
+      "taskId": taskId,
+    ]
+    let osIntentsFirst = try await OsIntentsBridge.shared.invokeBackground(
       id: "completeTask",
-      args: [
-        "taskId": taskId,
-      ]
+      args: osIntentsArgs
     )
+    let outcome = try await osIntentsResolveConfirmation(
+      osIntentsFirst
+    ) { choice in
+      try await OsIntentsBridge.shared.invokeBackground(
+        id: "completeTask",
+        args: osIntentsArgs.merging(choice) { _, chosen in chosen }
+      )
+    }
     return .result(dialog: IntentDialog(stringLiteral: outcome.spoken ?? ""))
+  }
+}
+
+
+@available(iOS 16.0, macOS 13.0, *)
+struct ClearCompletedOsIntent: AppIntent {
+  static let title: LocalizedStringResource = "Clear completed"
+  static let description = IntentDescription("Deletes every completed task")
+  static let openAppWhenRun = false
+
+  func perform() async throws -> some IntentResult & ProvidesDialog {
+    let osIntentsArgs: [String: Any?] = [:]
+    let osIntentsFirst = try await OsIntentsBridge.shared.invokeBackground(
+      id: "clearCompleted",
+      args: osIntentsArgs
+    )
+    let outcome = try await osIntentsResolveConfirmation(
+      osIntentsFirst
+    ) { choice in
+      try await OsIntentsBridge.shared.invokeBackground(
+        id: "clearCompleted",
+        args: osIntentsArgs.merging(choice) { _, chosen in chosen }
+      )
+    }
+    return .result(dialog: IntentDialog(stringLiteral: outcome.spoken ?? ""))
+  }
+}
+
+
+@available(iOS 26.0, macOS 26.0, *)
+struct TaskBoardOsIntent: AppIntent {
+  static let title: LocalizedStringResource = "Task board"
+  static let description = IntentDescription("The open tasks, as a live card")
+  static let openAppWhenRun = false
+
+  private var osIntentsCard: TaskBoardOsIntentSnippet {
+    let card = TaskBoardOsIntentSnippet()
+    return card
+  }
+
+  func perform() async throws -> some IntentResult & ProvidesDialog & ShowsSnippetIntent {
+    let osIntentsArgs: [String: Any?] = [:]
+    let osIntentsFirst = try await OsIntentsBridge.shared.invokeBackground(
+      id: "taskBoard",
+      args: osIntentsArgs
+    )
+    let outcome = try await osIntentsResolveConfirmation(
+      osIntentsFirst
+    ) { choice in
+      try await OsIntentsBridge.shared.invokeBackground(
+        id: "taskBoard",
+        args: osIntentsArgs.merging(choice) { _, chosen in chosen }
+      )
+    }
+    return .result(dialog: IntentDialog(stringLiteral: outcome.spoken ?? ""), snippetIntent: osIntentsCard)
+  }
+}
+
+
+@available(iOS 26.0, macOS 26.0, *)
+struct TaskBoardOsIntentSnippet: SnippetIntent {
+  static let title: LocalizedStringResource = "Task board"
+  static let isDiscoverable = false
+
+
+  func perform() async throws -> some IntentResult & ShowsSnippetView {
+    let osIntentsArgs: [String: Any?] = [:]
+    let outcome = try await OsIntentsBridge.shared.invokeBackground(
+      id: "taskBoard",
+      args: osIntentsArgs
+    )
+    return .result(view: OsIntentsSnippetView(
+      wire: outcome.snippet,
+      button: OsIntentsSnippetActions.builder
+    ))
   }
 }
 

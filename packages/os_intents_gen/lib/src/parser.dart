@@ -65,6 +65,7 @@ class SpecParser {
 
     final spotlight = annotation.read('showsInSpotlight');
     final snippet = annotation.read('showsSnippet');
+    final liveSnippet = annotation.read('liveSnippet');
     final dialog = annotation.read('providesDialog');
     final androidShortcut = annotation.read('androidShortcut');
     final returnType = _returnType(annotation, id);
@@ -80,6 +81,7 @@ class SpecParser {
         systemImageName: _stringOrNull(annotation, 'systemImageName'),
         showsInSpotlight: spotlight.isNull ? true : spotlight.boolValue,
         showsSnippet: snippet.isNull ? false : snippet.boolValue,
+        liveSnippet: liveSnippet.isNull ? false : liveSnippet.boolValue,
         providesDialog: dialog.isNull ? true : dialog.boolValue,
         confirmBeforeRunning: _stringOrNull(annotation, 'confirmBeforeRunning'),
         returnType: returnType,

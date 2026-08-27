@@ -211,9 +211,17 @@ enum OsIntentsFiles {
       // setter is nonmutating — it writes into the wrapper's own storage, not
       // into the struct — so `var` earns "variable was never mutated", and the
       // compile test counts a warning as a failure.
-      b
-        ..writeln('      case ${_str(intent.id)}:')
-        ..writeln('        let intent = ${intent.swiftTypeName}()');
+      b.writeln('      case ${_str(intent.id)}:');
+      if (intent.swiftFloor != '16.0') {
+        // The struct itself is gated, so any file naming it must gate too —
+        // a 16-floor context naming a 26-floor type is a compile error.
+        b
+          ..writeln('        guard #available${_at(intent.swiftFloor)} else {')
+          ..writeln('          completion(false)')
+          ..writeln('          return')
+          ..writeln('        }');
+      }
+      b.writeln('        let intent = ${intent.swiftTypeName}()');
       for (final p in intent.params) {
         b.writeln('        ${_wireAssignment(p, from: 'wire')}');
       }
@@ -337,9 +345,15 @@ enum OsIntentsFiles {
       ..writeln('    switch id {');
 
     for (final intent in manifest.intents) {
-      b
-        ..writeln('    case ${_str(intent.id)}:')
-        ..writeln('      let intent = ${intent.swiftTypeName}()');
+      b.writeln('    case ${_str(intent.id)}:');
+      if (intent.swiftFloor != '16.0') {
+        // Same rule as the donor: the struct is gated, so the reference is.
+        b
+          ..writeln('      guard #available${_at(intent.swiftFloor)} else {')
+          ..writeln('        return nil')
+          ..writeln('      }');
+      }
+      b.writeln('      let intent = ${intent.swiftTypeName}()');
       for (final p in intent.params) {
         b.writeln('      ${_wireAssignment(p, from: 'args')}');
       }
@@ -363,6 +377,34 @@ enum OsIntentsFiles {
       ..writeln('    }')
       ..writeln('  }')
       ..writeln('}');
+
+    final live = manifest.intents.where((i) => i.liveSnippet).toList();
+    if (live.isNotEmpty) {
+      // Found by the plugin like the donor: `reload()` is a static on each
+      // generated SnippetIntent type, so only this file can name them.
+      b
+        ..writeln()
+        ..writeln('@objc(OsIntentsSnippetReloader)')
+        ..writeln(
+          'final class OsIntentsSnippetReloader: NSObject, '
+          'OsIntentsSnippetReloading {',
+        )
+        ..writeln('  func reload(id: String) -> Bool {')
+        ..writeln('    guard #available${_at('26.0')} else { return false }')
+        ..writeln('    switch id {');
+      for (final i in live) {
+        b
+          ..writeln('    case ${_str(i.id)}:')
+          ..writeln('      ${i.swiftTypeName}Snippet.reload()')
+          ..writeln('      return true');
+      }
+      b
+        ..writeln('    default:')
+        ..writeln('      return false')
+        ..writeln('    }')
+        ..writeln('  }')
+        ..writeln('}');
+    }
     return b.toString();
   }
 
@@ -374,14 +416,160 @@ enum OsIntentsFiles {
       ..writeln('import AppIntents')
       ..writeln('import Foundation')
       ..writeln('import os_intents_ios')
+      ..writeln()
+      ..writeln(_confirmationResolver)
       ..writeln();
 
     for (final intent in manifest.intents) {
       b.writeln(_intentStruct(intent));
       b.writeln();
+      if (intent.liveSnippet) {
+        b.writeln(_snippetIntentStruct(intent));
+        b.writeln();
+      }
     }
     return b.toString();
   }
+
+  /// The card of a liveSnippet intent, as its own `SnippetIntent`.
+  ///
+  /// The system runs this — not the parent — whenever the card needs drawing:
+  /// right after `perform()`, again after any button on the card completes,
+  /// and on `reload()`. Its body is the parent's pipeline with the answer
+  /// narrowed to the view; it carries the parent's parameters so the handler
+  /// can answer the same question again.
+  ///
+  /// No confirmation round here on purpose: a redraw is not a user action,
+  /// and a handler that answers a redraw with a question gets an empty card
+  /// rather than a prompt the user never tapped for.
+  String _snippetIntentStruct(IntentSpec i) {
+    final b = StringBuffer();
+    b.writeln('@available${_at('26.0')}');
+    b.writeln('struct ${i.swiftTypeName}Snippet: SnippetIntent {');
+    b.writeln(
+      '  static let title: LocalizedStringResource = '
+      '${_text(i.titleKey, i.title)}',
+    );
+    // An implementation detail of the card, not an action of its own — keep
+    // it out of Shortcuts and Spotlight.
+    b.writeln('  static let isDiscoverable = false');
+    b.writeln();
+    for (final p in i.params) {
+      b.writeln(_parameter(p, i.id));
+    }
+    b.writeln();
+    b.writeln(
+      '  func perform() async throws -> some IntentResult & ShowsSnippetView {',
+    );
+    final view =
+        '.result(view: OsIntentsSnippetView(\n'
+        '      wire: outcome.snippet,\n'
+        '      button: OsIntentsSnippetActions.builder\n'
+        '    ))';
+    if (i.execution == ExecutionMode.static_) {
+      b.writeln(
+        '    if let outcome = try OsIntentsBridge.shared.staticOutcome(for: ${_str(i.id)}) {',
+      );
+      b.writeln('      return $view');
+      b.writeln('    }');
+    }
+    final method = i.execution == ExecutionMode.foreground
+        ? 'invoke'
+        : 'invokeBackground';
+    if (i.params.isEmpty) {
+      b.writeln('    let osIntentsArgs: [String: Any?] = [:]');
+    } else {
+      b.writeln('    let osIntentsArgs: [String: Any?] = [');
+      for (final p in i.params) {
+        b.writeln('      ${_str(p.name)}: ${_argExpr(p)},');
+      }
+      b.writeln('    ]');
+    }
+    b.writeln('    let outcome = try await OsIntentsBridge.shared.$method(');
+    b.writeln('      id: ${_str(i.id)},');
+    b.writeln('      args: osIntentsArgs');
+    b.writeln('    )');
+    b.writeln('    return $view');
+    b.writeln('  }');
+    b.writeln('}');
+    return b.toString();
+  }
+
+  /// Resolves `IntentResult.needsConfirmation` rounds, once per file rather
+  /// than once per struct: `requestChoice` is a method on `AppIntent`, so an
+  /// extension is the one place a single copy can live and still have a
+  /// `self` to ask on.
+  ///
+  /// `requestChoice` is iOS 26. Below it the fallback is spoken and the
+  /// handler is not run again — an unperformed action that says so, rather
+  /// than a prompt that never appears. Three rounds at most, so a handler
+  /// that keeps asking cannot trap the user.
+  String get _confirmationResolver =>
+      '''
+@available${_at('16.0')}
+extension AppIntent {
+  func osIntentsResolveConfirmation(
+    _ first: IntentOutcome,
+    reinvoke: ([String: Any?]) async throws -> IntentOutcome
+  ) async throws -> IntentOutcome {
+    var outcome = first
+    guard outcome.kind == "needsConfirmation" else { return outcome }
+    guard #available${_at('26.0')} else {
+      return IntentOutcome(wire: [
+        "kind": "dialog",
+        "spoken": outcome.confirmationFallback ?? outcome.spoken ?? "",
+      ])
+    }
+    var rounds = 0
+    while outcome.kind == "needsConfirmation", rounds < 3 {
+      var options: [IntentChoiceOption] = []
+      var labels: [String] = []
+      var cancels: [Bool] = []
+      for raw in outcome.confirmationOptions {
+        guard let label = raw["label"] as? String else { continue }
+        let style = raw["style"] as? String
+        options.append(IntentChoiceOption(
+          title: LocalizedStringResource(stringLiteral: label),
+          style: style == "destructive" ? .destructive
+            : style == "cancel" ? .cancel : .default
+        ))
+        labels.append(label)
+        cancels.append(style == "cancel")
+      }
+      // No options means a plain yes/no; and a prompt with no way out is not
+      // offered, so a cancel is appended where the handler named none.
+      if options.isEmpty {
+        options = [IntentChoiceOption(title: "Continue"), .cancel]
+        labels = ["Continue", ""]
+        cancels = [false, true]
+      } else if !cancels.contains(true) {
+        options.append(.cancel)
+        labels.append("")
+        cancels.append(true)
+      }
+      let chosen = try await requestChoice(
+        between: options,
+        dialog: IntentDialog(stringLiteral: outcome.spoken ?? "")
+      )
+      guard let index = options.firstIndex(of: chosen), !cancels[index] else {
+        // Declined: unperformed, and quiet unless the handler wrote advice.
+        return IntentOutcome(wire: [
+          "kind": "dialog",
+          "spoken": outcome.confirmationFallback ?? "",
+        ])
+      }
+      outcome = try await reinvoke(["__osIntentsChoice": labels[index]])
+      rounds += 1
+    }
+    if outcome.kind == "needsConfirmation" {
+      return IntentOutcome(wire: [
+        "kind": "dialog",
+        "spoken": outcome.confirmationFallback ?? outcome.spoken ?? "",
+      ])
+    }
+    return outcome
+  }
+}''';
 
   String _intentStruct(IntentSpec i) {
     final b = StringBuffer();
@@ -394,7 +582,12 @@ enum OsIntentsFiles {
       'some IntentResult',
       if (i.returnType case final r?) 'ReturnsValue<${r.swift}>',
       if (i.providesDialog) 'ProvidesDialog',
-      if (i.showsSnippet) 'ShowsSnippetView',
+      // A live card is a different container at the type level, not a flag on
+      // the same one: `.result(view:)` and `.result(snippetIntent:)` produce
+      // different generic parameters, which is why liveSnippet is a
+      // compile-time property of the intent.
+      if (i.showsSnippet)
+        i.liveSnippet ? 'ShowsSnippetIntent' : 'ShowsSnippetView',
     ].join(' & ');
 
     // Nothing below reads the outcome when the intent neither speaks, nor
@@ -404,7 +597,7 @@ enum OsIntentsFiles {
         i.providesDialog || i.returnType != null || i.showsSnippet;
     final outcome = readsOutcome ? 'outcome' : '_';
 
-    b.writeln('@available${_at('16.0')}');
+    b.writeln('@available${_at(i.swiftFloor)}');
     b.writeln('struct ${i.swiftTypeName}: AppIntent {');
     b.writeln(
       '  static let title: LocalizedStringResource = '
@@ -435,6 +628,19 @@ enum OsIntentsFiles {
       b.writeln();
     }
 
+    if (i.liveSnippet) {
+      // The card, populated with this run's own parameter values: the system
+      // re-runs it to refresh the snippet, so it has to carry everything the
+      // handler needs to answer again.
+      b.writeln('  private var osIntentsCard: ${i.swiftTypeName}Snippet {');
+      b.writeln('    let card = ${i.swiftTypeName}Snippet()');
+      for (final p in i.params) {
+        b.writeln('    card.${p.name} = ${p.name}');
+      }
+      b.writeln('    return card');
+      b.writeln('  }');
+      b.writeln();
+    }
     b.writeln('  func perform() async throws -> $resultType {');
     if (i.confirmBeforeRunning case final prompt?) {
       // Before anything else in the body, which is the whole point: a refusal
@@ -482,12 +688,7 @@ enum OsIntentsFiles {
       b.writeln(
         '    // running the handler rather than answering with silence.',
       );
-      b.writeln(
-        '    let $outcome = try await OsIntentsBridge.shared.invokeBackground(',
-      );
-      b.writeln('      id: ${_str(i.id)},');
-      b.writeln('      args: [:]');
-      b.writeln('    )');
+      b.write(_invokeAndResolve(i, 'invokeBackground', outcome));
       b.writeln('    return ${_dialogReturn(i, 'outcome.spoken ?? ""')}');
     } else {
       // Background intents go through the router, which reuses the UI isolate
@@ -496,22 +697,47 @@ enum OsIntentsFiles {
       final method = i.execution == ExecutionMode.background
           ? 'invokeBackground'
           : 'invoke';
-      b.writeln('    let $outcome = try await OsIntentsBridge.shared.$method(');
-      b.writeln('      id: ${_str(i.id)},');
-      if (i.params.isEmpty) {
-        b.writeln('      args: [:]');
-      } else {
-        b.writeln('      args: [');
-        for (final p in i.params) {
-          b.writeln('        ${_str(p.name)}: ${_argExpr(p)},');
-        }
-        b.writeln('      ]');
-      }
-      b.writeln('    )');
+      b.write(_invokeAndResolve(i, method, outcome));
       b.writeln('    return ${_dialogReturn(i, 'outcome.spoken ?? ""')}');
     }
     b.writeln('  }');
     b.writeln('}');
+    return b.toString();
+  }
+
+  /// The invocation, wrapped in the confirmation resolver.
+  ///
+  /// The args are bound once and reused: a `needsConfirmation` answer re-runs
+  /// the same handler with the same values plus the chosen label, so the
+  /// closure has to see exactly what the first call sent.
+  String _invokeAndResolve(IntentSpec i, String method, String outcome) {
+    final b = StringBuffer();
+    if (i.params.isEmpty) {
+      b.writeln('    let osIntentsArgs: [String: Any?] = [:]');
+    } else {
+      b.writeln('    let osIntentsArgs: [String: Any?] = [');
+      for (final p in i.params) {
+        b.writeln('      ${_str(p.name)}: ${_argExpr(p)},');
+      }
+      b.writeln('    ]');
+    }
+    b
+      ..writeln(
+        '    let osIntentsFirst = try await OsIntentsBridge.shared.$method(',
+      )
+      ..writeln('      id: ${_str(i.id)},')
+      ..writeln('      args: osIntentsArgs')
+      ..writeln('    )')
+      ..writeln('    let $outcome = try await osIntentsResolveConfirmation(')
+      ..writeln('      osIntentsFirst')
+      ..writeln('    ) { choice in')
+      ..writeln('      try await OsIntentsBridge.shared.$method(')
+      ..writeln('        id: ${_str(i.id)},')
+      ..writeln(
+        '        args: osIntentsArgs.merging(choice) { _, chosen in chosen }',
+      )
+      ..writeln('      )')
+      ..writeln('    }');
     return b.toString();
   }
 
@@ -563,11 +789,15 @@ enum OsIntentsFiles {
       if (i.showsSnippet)
         // The button builder is handed in rather than looked up, because it is
         // generated code and this is generated code: the plugin's view cannot
-        // name an app-target intent, but the call site already can.
-        'view: OsIntentsSnippetView(\n'
-            '        wire: ${snippet ?? 'outcome.snippet'},\n'
-            '        button: OsIntentsSnippetActions.builder\n'
-            '      )',
+        // name an app-target intent, but the call site already can. A live
+        // card hands over the snippet *intent* instead — the system runs it
+        // whenever the card needs drawing again.
+        i.liveSnippet
+            ? 'snippetIntent: osIntentsCard'
+            : 'view: OsIntentsSnippetView(\n'
+                  '        wire: ${snippet ?? 'outcome.snippet'},\n'
+                  '        button: OsIntentsSnippetActions.builder\n'
+                  '      )',
     ];
     return '.result(${args.join(', ')})';
   }
@@ -844,6 +1074,7 @@ enum OsIntentsFiles {
     final b = StringBuffer()
       ..writeln(_header)
       ..writeln('import AppIntents')
+      ..writeln('import Foundation')
       ..writeln();
 
     if (withPhrases.isEmpty) {
@@ -851,6 +1082,22 @@ enum OsIntentsFiles {
       b.writeln('// Intents remain reachable from Shortcuts and Spotlight.');
       return b.toString();
     }
+
+    // Found by the plugin through NSClassFromString, like OsIntentsDonor:
+    // `updateAppShortcutParameters()` is a static on the provider type, which
+    // only this file can name. It re-reads every parameterized phrase's value
+    // list — the entity queries' suggested() — so an app whose data changed
+    // calls OsIntents.refreshShortcutPhrases() and Siri's vocabulary follows.
+    b
+      ..writeln('@objc(OsIntentsPhraseRefresher)')
+      ..writeln('final class OsIntentsPhraseRefresher: NSObject {')
+      ..writeln('  @objc static func refresh() {')
+      ..writeln('    if #available${_at('16.0')} {')
+      ..writeln('      OsIntentsShortcuts.updateAppShortcutParameters()')
+      ..writeln('    }')
+      ..writeln('  }')
+      ..writeln('}')
+      ..writeln();
 
     b.writeln('@available${_at('16.0')}');
     b.writeln('struct OsIntentsShortcuts: AppShortcutsProvider {');
@@ -874,12 +1121,23 @@ enum OsIntentsFiles {
     return b.toString();
   }
 
-  /// `$app` becomes `\(.applicationName)`, which Apple requires in every phrase.
+  /// `$app` becomes `\(.applicationName)`, which Apple requires in every
+  /// phrase; `$name` becomes `\(\.$name)`, interpolating a parameter whose
+  /// values Siri already knows — an enum's cases, or what the entity query's
+  /// `suggested()` answered the last time the vocabulary was refreshed.
+  ///
+  /// The order matters: escaping first would turn the backslashes this method
+  /// itself writes into literal text.
   static String _phrase(String raw) {
     final escaped = raw
         .replaceAll(r'\', r'\\')
         .replaceAll('"', r'\"')
-        .replaceAll(r'$app', r'\(.applicationName)');
+        .replaceAllMapped(
+          phrasePlaceholder,
+          (m) => m.group(1) == 'app'
+              ? r'\(.applicationName)'
+              : '\\(\\.\$${m.group(1)})',
+        );
     return '"$escaped"';
   }
 
@@ -894,6 +1152,7 @@ enum OsIntentsFiles {
     '16.0': 'iOS 16.0, macOS 13.0',
     '17.0': 'iOS 17.0, macOS 14.0',
     '18.0': 'iOS 18.0, macOS 15.0',
+    '26.0': 'iOS 26.0, macOS 26.0',
   };
 
   /// `(iOS 16.0, macOS 13.0, *)`, for either `@available` or `#available`.

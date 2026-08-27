@@ -21,9 +21,12 @@ calendar says so.
 
 ## Later, gated on the platforms
 
-- **Interactive snippets that reload (`SnippetIntent`)** — iOS 26 only. Buttons
-  on a card already work on iOS 17+; the reload-after-tap half needs the new
-  protocol and its own design pass.
+- ~~**Interactive snippets that reload (`SnippetIntent`)**~~ — shipped
+  2026-08-27 as `liveSnippet: true`, opt-in per intent because it raises that
+  intent's floor to iOS 26. The same pass brought parameterized phrases with
+  `refreshShortcutPhrases()` and runtime confirmation rounds
+  (`IntentResult.needsConfirmation`), all three verified on the iOS 26
+  simulator to the extent a harness can reach.
 - **Android entities** — blocked on the platform, not on this package:
   `androidx.appfunctions` (1.0.0-alpha10) has no entity concept. Revisited on
   every release of that library.

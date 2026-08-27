@@ -4,6 +4,16 @@
 //   dart run build_runner build && dart run os_intents_cli:os_intents sync
 
 import AppIntents
+import Foundation
+
+@objc(OsIntentsPhraseRefresher)
+final class OsIntentsPhraseRefresher: NSObject {
+  @objc static func refresh() {
+    if #available(iOS 16.0, macOS 13.0, *) {
+      OsIntentsShortcuts.updateAppShortcutParameters()
+    }
+  }
+}
 
 @available(iOS 16.0, macOS 13.0, *)
 struct OsIntentsShortcuts: AppShortcutsProvider {
@@ -13,6 +23,8 @@ struct OsIntentsShortcuts: AppShortcutsProvider {
       phrases: [
         "Add a task to \(.applicationName)",
         "New \(.applicationName) task",
+        "Add a task to \(\.$project) in \(.applicationName)",
+        "Add a \(\.$priority) task in \(.applicationName)",
       ],
       shortTitle: "Add task",
       systemImageName: "plus.circle"

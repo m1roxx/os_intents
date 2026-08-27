@@ -10,4 +10,8 @@
   <string name="os_intents_dueToday_label_long">Tasks due today</string>
   <string name="os_intents_countOpenTasks_label_short">Count tasks</string>
   <string name="os_intents_countOpenTasks_label_long">How many tasks are open</string>
+  <string name="os_intents_clearCompleted_label_short">Clear completed</string>
+  <string name="os_intents_clearCompleted_label_long">Deletes every completed task</string>
+  <string name="os_intents_taskBoard_label_short">Task board</string>
+  <string name="os_intents_taskBoard_label_long">The open tasks, as a live card</string>
 </resources>

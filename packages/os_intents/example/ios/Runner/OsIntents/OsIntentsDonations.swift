@@ -79,6 +79,30 @@ final class OsIntentsDonor: NSObject, OsIntentsDonating {
         } catch {
           completion(false)
         }
+      case "clearCompleted":
+        let intent = ClearCompletedOsIntent()
+        do {
+          _ = try await IntentDonationManager.shared.donate(
+            intent: intent
+          )
+          completion(true)
+        } catch {
+          completion(false)
+        }
+      case "taskBoard":
+        guard #available(iOS 26.0, macOS 26.0, *) else {
+          completion(false)
+          return
+        }
+        let intent = TaskBoardOsIntent()
+        do {
+          _ = try await IntentDonationManager.shared.donate(
+            intent: intent
+          )
+          completion(true)
+        } catch {
+          completion(false)
+        }
       default:
         completion(false)
       }

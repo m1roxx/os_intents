@@ -1,3 +1,11 @@
+## Unreleased
+
+A `needsConfirmation` answer reaching an AppFunction is reported as a failed
+action carrying the handler's fallback line. There is no user in front of a
+headless function to show choices to, so "unperformed, and here is why" is
+the honest translation — an agent relays the fallback ("Open the app to …")
+instead of pretending the action ran.
+
 ## 0.3.2
 
 ### The floor 0.3.1 claimed now actually builds

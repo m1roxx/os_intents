@@ -22,6 +22,9 @@ Not "compiles" — actually ran. iOS via [`probe/run_integration.sh`](../probe/r
 | `snippet_round_trip` | A card survives the store, spec and spoken text both |
 | `snippet_buttons` | A card carrying a button survives the static store — nested lists of nested maps through a property-list-only path, which has taken the app down before |
 | `donation` | Dart → channel → the generated class found by ObjC name → a real `AppIntent` rebuilt from wire values → `IntentDonationManager` accepted it. An unknown id is refused |
+| `confirmation_round` | The `needsConfirmation` round trip minus the prompt itself: the first invocation came back asking, and a re-invocation carrying the chosen label — the exact shape the generated resolver sends — reached the same handler with `OsIntents.confirmationChoice` set, through the headless isolate. Run on the iOS 26 simulator |
+| `phrase_refresh` | `refreshShortcutPhrases` → channel → `NSClassFromString` → the generated provider's `updateAppShortcutParameters()`. True means every link held |
+| `snippet_reload` | `reloadSnippet('taskBoard')` reached the generated `SnippetIntent.reload()` on iOS 26, and an id nothing declares is refused |
 
 And once by hand, which is the check that matters most. Tapping an App Shortcut
 in the **Shortcuts app** — a real, system-initiated invocation — produced:
@@ -164,6 +167,20 @@ they need neither Xcode nor the Android SDK to run.
   end. What has never happened is a tap on the entry itself: the emulator image
   that boots here ships no launcher, which is the same reason that check starts
   the Activity by hand.
+- **The confirmation prompt itself.** `requestChoice` is Apple's UI, and it
+  needs a finger. What is proven: the round trip either side of it — the
+  handler's question arriving as `needsConfirmation`, and the chosen label
+  reaching the same handler through the zone — on the iOS 26 simulator, and
+  the whole resolver type-checking against the 26 SDK, cancel styles and the
+  three-round cap included. Below iOS 26 the fallback branch compiles; it has
+  not run, because this simulator is 26.
+- **Siri actually re-reading the phrase vocabulary.** The refresh call
+  reaching `updateAppShortcutParameters()` is verified on the device; whether
+  Siri then hears the new project names is a voice-path question, unobserved
+  for the same reason Siri invocation is.
+- **A live card visibly redrawing in Siri's UI.** `reload()` being called on
+  the generated `SnippetIntent` is verified; the redraw happens on a surface
+  nothing here can reach, same as the snippet button's tap.
 - **A donation actually producing a suggestion.** `IntentDonationManager`
   accepting the intent is verified on a device, which covers every link the
   package owns. Whether iOS then puts the action in front of the user is a
@@ -217,29 +234,27 @@ the last inch — Siri or Shortcuts putting the message in front of a person.
 Provoking one on a device means a handler that fails on purpose, which is easy;
 watching the system render it is the part nothing here has done yet.
 
-Two more were modelled in Dart before anything was wired to them, and are
-**not** in this release. The generated `perform()` did not branch on the result
-kind, so each was encoded, sent across the wire, and dropped:
+Two more were modelled in Dart before anything was wired to them, and were
+removed. The generated `perform()` did not branch on the result kind, so each
+was encoded, sent across the wire, and dropped:
 
-- **`IntentResult.needsConfirmation`** — the modelling was wrong, not just the
-  wiring. The handler has already run and already had its effect by the time it
-  returns anything, so "ask the user first" cannot be expressed as a return
-  value.
-
-  It came back as `@AppIntent(confirmBeforeRunning: 'Delete everything?')`,
-  which is where it belonged: a property of the action, fixed when the code is
-  generated. The generated `perform()` asks before it calls into Dart, so a
-  refusal means the handler never ran. The prompt needs iOS 18; on 16 and 17
-  the system still asks in its own words, and the generated Swift picks the
-  richer call where it exists.
+- **`IntentResult.needsConfirmation`** — the original modelling was wrong, not
+  just the wiring: "ask before acting" as a *blocking* prompt is a compile-time
+  property, and it came back as `@AppIntent(confirmBeforeRunning:)`. But
+  iOS 26's `requestChoice` made a second, different thing real — a handler
+  that ran, looked at the data, and wants to ask before *continuing* — and
+  `needsConfirmation` returned for that (2026-08-27), wired this time: the
+  generated resolver asks, re-invokes the handler with the chosen label, caps
+  the rounds at three, and speaks the fallback below 26. The two compose
+  rather than compete; both exist now.
 - **`IntentResult.openApp`** — `openAppWhenRun` is a compile-time constant
   derived from `Execution`, not a decision a handler can make at run time.
+  Still true, still absent.
 
-These were removed rather than documented as broken: a factory whose name
-promises something the system never does is worse than its absence, and in a
-0.1.0 with no dependents removal costs nothing. Each returns as an addition,
-which is not a breaking change; leaving them in and fixing them later would
-have been.
+The removal-first history is the point: a factory whose name promises
+something the system never does is worse than its absence, and
+`needsConfirmation` returned only when a device check could show the round
+trip actually happening.
 
 ## Also not implemented
 
@@ -249,8 +264,16 @@ contract through protocol conformance (`.reader.openPage` requires
 that does not build; supporting it honestly means encoding the parameter
 contract of 143 schemas that Apple has already renamed once.
 
-Snippet cards can carry **buttons** (iOS 17+), but not Apple's iOS 26
-`SnippetIntent`, where the card reloads itself after a button runs.
+Snippet cards can carry **buttons** (iOS 17+), and since 2026-08-27 an intent
+can opt into Apple's iOS 26 `SnippetIntent` with `liveSnippet: true` — the
+card re-renders by running the handler again after any of its buttons
+completes, and on `OsIntents.reloadSnippet` when the app changes the data
+underneath it. Opt-in per intent because it raises *that intent's* floor to
+iOS 26, and it cannot carry phrases yet — the generated provider is iOS 16
+code and cannot name a 26-floor type. Parameterized phrases
+(`'Add a task to $project in $app'`) landed the same day, one parameter per
+phrase — Apple's metadata extractor rejects more at app-build time, which
+`swiftc -typecheck` does not see; the validator refuses it first.
 
 ## macOS
 

@@ -56,6 +56,9 @@ Runner[91295] OSINTENTS_HOST intent=addTask process=Runner uiEngine=yes
 | Snippet cards | ✅ compiles and round-trips | — |
 | Buttons on a snippet card | ✅ iOS 17+, verified through the store | — |
 | Suggested by the system (donation) | ✅ verified on device | — deliberately, see below |
+| Phrases naming your data (`'Open $project in $app'`) | ✅ refresh chain verified on device | — |
+| Ask-then-continue (`needsConfirmation`) | ✅ iOS 26; round trip verified on device | fallback spoken, action unperformed |
+| Live cards — redraw after a button, or on demand | ✅ iOS 26 `SnippetIntent`, opt-in per intent | — |
 | Launcher entries pushed at runtime | — deliberately, see below | ✅ verified on emulator |
 | macOS | ✅ macOS 13+, built from a blank `flutter create` | — |
 

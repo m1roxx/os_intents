@@ -102,6 +102,18 @@ class OsIntentsAndroid extends OsIntentsPlatform {
   @override
   Future<bool> donate(String id, Map<String, Object?> args) async => false;
 
+  /// Snippet cards have no Android counterpart — an assistant renders its own
+  /// presentation from what the function returns — so there is no card here
+  /// to redraw.
+  @override
+  Future<bool> reloadSnippet(String id) async => false;
+
+  /// Phrases are an iOS concept — Android matches spoken requests against
+  /// Google's fixed capability catalogue, not the app's own wording — so there
+  /// is no vocabulary here to refresh.
+  @override
+  Future<bool> refreshShortcutPhrases() async => false;
+
   /// The Android half of "this just happened, offer it back".
   ///
   /// Goes through `ShortcutManager`, and the eviction policy is the platform's

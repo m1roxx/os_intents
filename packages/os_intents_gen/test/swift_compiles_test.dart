@@ -142,6 +142,7 @@ void _runFor(_Toolchain env, _Platform platform) {
     expectsCompiles('every parameter type, entity and execution mode', _full);
     expectsCompiles('strings that have to survive escaping', _awkward);
     expectsCompiles('one intent and nothing else', _minimal);
+    expectsCompiles('live snippets, both execution modes', _live);
     expectsCompiles('providesDialog: false, every shape', _silent);
 
     // The localised output is a different program, not the same one with the
@@ -163,6 +164,57 @@ void _runFor(_Toolchain env, _Platform platform) {
   }, skip: env.skipReason);
 }
 
+/// Live cards: the iOS 26 `SnippetIntent` path, in both the execution modes
+/// that can carry one. Every reference the other files make to a 26-floor
+/// type is version-gated, and only the compiler can prove those gates are in
+/// all the right places.
+final _live = Manifest(
+  source: 'app|lib/intents.dart',
+  intents: [
+    IntentSpec(
+      id: 'dueToday',
+      functionName: 'dueToday',
+      title: 'Due today',
+      execution: ExecutionMode.static_,
+      showsSnippet: true,
+      liveSnippet: true,
+    ),
+    IntentSpec(
+      id: 'projectBoard',
+      functionName: 'projectBoard',
+      title: 'Project board',
+      execution: ExecutionMode.background,
+      showsSnippet: true,
+      liveSnippet: true,
+      returnType: ParamType.int_,
+      params: [
+        ParamSpec(
+          name: 'board',
+          title: 'Board',
+          type: ParamType.string,
+          isRequired: false,
+        ),
+      ],
+    ),
+    // A 16-floor neighbour, so the gates around the 26-floor types are
+    // exercised in a file that still has ungated cases.
+    IntentSpec(
+      id: 'addTask',
+      functionName: 'addTask',
+      title: 'Add task',
+      execution: ExecutionMode.background,
+      params: [
+        ParamSpec(
+          name: 'title',
+          title: 'Title',
+          type: ParamType.string,
+          isRequired: true,
+        ),
+      ],
+    ),
+  ],
+);
+
 /// Exercises every branch the emitter has: all three execution modes, every
 /// parameter type, an entity with a query, phrases, and a snippet.
 final _full = Manifest(
@@ -174,7 +226,18 @@ final _full = Manifest(
       title: 'Add task',
       description: 'Creates a task',
       execution: ExecutionMode.background,
-      phrases: [r'Add a task to $app', r'New $app task'],
+      // Two phrases interpolate a parameter each — `\(\.$priority)` in the
+      // emitted Swift — a shape only the compiler can vouch for:
+      // AppShortcutPhrase accepts the interpolation through its own
+      // StringInterpolation type. One parameter per phrase: Apple's metadata
+      // extractor rejects more at app-build time, which typecheck cannot see
+      // — the validator refuses it first.
+      phrases: [
+        r'Add a task to $app',
+        r'New $app task',
+        r'Add a $priority task in $app',
+        r'Add a task to $project in $app',
+      ],
       systemImageName: 'plus.circle',
       // Type-checked here rather than only asserted as a string: the call is
       // version-gated and the iOS 18 overload takes a required dialog, so a

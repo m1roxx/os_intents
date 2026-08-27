@@ -88,6 +88,70 @@ void main() {
     });
   });
 
+  group('confirmation rounds', () {
+    final asking = IntentRegistry({
+      'clearDone': IntentBinding(
+        id: 'clearDone',
+        invoke: (_) async {
+          final choice = OsIntents.confirmationChoice;
+          if (choice == null) {
+            return const IntentResult.needsConfirmation(
+              'Delete 3 tasks?',
+              options: [ConfirmationOption.destructive('Delete')],
+            );
+          }
+          return IntentResult.dialog('Chose $choice');
+        },
+      ),
+    });
+
+    test('the first run asks, the second sees the choice', () async {
+      await OsIntents.install(asking);
+
+      final first = await platform.invokeIntent('clearDone');
+      expect(first['kind'], 'needsConfirmation');
+
+      // The native resolver re-invokes with the chosen label on a reserved
+      // key; the handler reads it back through the zone, never through its
+      // parameters.
+      final second = await platform.invokeIntent(
+        'clearDone',
+        args: {'__osIntentsChoice': 'Delete'},
+      );
+      expect(second, {
+        'kind': 'dialog',
+        'spoken': 'Chose Delete',
+        'displayed': null,
+      });
+    });
+
+    test('outside a handler the choice reads null', () {
+      expect(OsIntents.confirmationChoice, isNull);
+    });
+
+    test('a published needsConfirmation is refused, not stored', () async {
+      // The static path has no handler to continue with, so the question
+      // could never be answered — refusing beats a prompt that hangs.
+      expect(
+        () => OsIntents.publishStatic(const {
+          'dueToday': IntentResult.needsConfirmation('Sure?'),
+        }),
+        throwsArgumentError,
+      );
+      expect(platform.staticValues, isEmpty);
+    });
+  });
+
+  group('phrase vocabulary', () {
+    test('a refresh reaches the platform, and is counted', () async {
+      expect(await OsIntents.refreshShortcutPhrases(), isTrue);
+      expect(await OsIntents.refreshShortcutPhrases(), isTrue);
+      // A count rather than a flag: the assertion a caller usually wants is
+      // "the code that changed ten rows refreshed once, not ten times".
+      expect(platform.phraseRefreshes, 2);
+    });
+  });
+
   group('static answers', () {
     test('publishing and reading back agree', () async {
       await OsIntents.publishStatic({

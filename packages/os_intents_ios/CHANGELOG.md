@@ -1,3 +1,15 @@
+## Unreleased
+
+### The confirmation, refresh and reload channels
+
+`IntentOutcome` carries a `needsConfirmation` answer's options and fallback
+across the bridge — decoded as `[[AnyHashable: Any]]`, because nested
+method-channel maps still decode that way and casting to `[String: Any]`
+silently drops every option. The plugin routes `refreshShortcutPhrases` and
+`reloadSnippet` to generated classes found by ObjC name
+(`OsIntentsPhraseRefresher`, `OsIntentsSnippetReloader`), the same pattern as
+the donor, and answers false when nothing generated declares them.
+
 ## 0.3.1
 
 ### Lower SDK floor

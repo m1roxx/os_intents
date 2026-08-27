@@ -182,6 +182,9 @@ dart run os_intents_cli:os_intents doctor --device   # what the system accepted
 | Snippet cards | ✅ compiles and round-trips | — |
 | Buttons on a snippet card | ✅ iOS 17+, verified through the store | — |
 | Suggested by the system (donation) | ✅ verified on device | — deliberately, see below |
+| Phrases naming your data (`'Open $project in $app'`) | ✅ refresh chain verified on device | — |
+| Ask-then-continue (`needsConfirmation`) | ✅ iOS 26; round trip verified on device | fallback spoken, action unperformed |
+| Live cards — redraw after a button, or on demand | ✅ iOS 26 `SnippetIntent`, opt-in per intent | — |
 
 iOS 16+, `minSdk 24` on Android (Flutter's own default since 3.35; an app
 created by an older Flutter changes one line). Android is two layers: app

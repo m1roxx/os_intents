@@ -29,6 +29,12 @@ class _Extending extends OsIntentsPlatform {
   Future<bool> donate(String id, Map<String, Object?> args) async => true;
 
   @override
+  Future<bool> refreshShortcutPhrases() async => true;
+
+  @override
+  Future<bool> reloadSnippet(String id) async => true;
+
+  @override
   Future<bool> pushDynamicShortcut(Map<String, Object?> shortcut) async => true;
 
   @override

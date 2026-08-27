@@ -97,6 +97,34 @@ public class OsIntentsIosPlugin: NSObject, FlutterPlugin {
         result(donated)
       }
 
+    case "reloadSnippet":
+      // Same lookup as the donor: the generated class exists only when some
+      // intent declared liveSnippet, and false is the honest answer both when
+      // nothing did and below iOS 26.
+      let id = (call.arguments as? [String: Any])?["id"] as? String ?? ""
+      guard let cls = NSClassFromString("OsIntentsSnippetReloader") as? NSObject.Type,
+            let reloader = cls.init() as? OsIntentsSnippetReloading
+      else {
+        result(false)
+        return
+      }
+      result(reloader.reload(id: id))
+
+    case "refreshShortcutPhrases":
+      // The generated provider file carries a refresher class, because
+      // `updateAppShortcutParameters()` is a static on the provider type and
+      // only generated code can name it. No class means no provider — an app
+      // with no phrases has no vocabulary to refresh, and Dart is told so.
+      let selector = Selector(("refresh"))
+      guard let cls = NSClassFromString("OsIntentsPhraseRefresher") as? NSObject.Type,
+            cls.responds(to: selector)
+      else {
+        result(false)
+        return
+      }
+      _ = (cls as AnyObject).perform(selector)
+      result(true)
+
     case "debugStaticValue":
       // Reads back exactly what a generated Execution.static_ intent would see.
       let id = (call.arguments as? [String: Any])?["id"] as? String ?? ""

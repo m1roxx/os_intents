@@ -90,8 +90,47 @@ enum OsIntentsSnippetActions {
           }
         }
       )
+    case "clearCompleted":
+      let intent = ClearCompletedOsIntent()
+      return AnyView(
+        Button(intent: intent) {
+          if let systemImageName {
+            Label(label, systemImage: systemImageName)
+          } else {
+            Text(label)
+          }
+        }
+      )
+    case "taskBoard":
+      guard #available(iOS 26.0, macOS 26.0, *) else {
+        return nil
+      }
+      let intent = TaskBoardOsIntent()
+      return AnyView(
+        Button(intent: intent) {
+          if let systemImageName {
+            Label(label, systemImage: systemImageName)
+          } else {
+            Text(label)
+          }
+        }
+      )
     default:
       return nil
+    }
+  }
+}
+
+@objc(OsIntentsSnippetReloader)
+final class OsIntentsSnippetReloader: NSObject, OsIntentsSnippetReloading {
+  func reload(id: String) -> Bool {
+    guard #available(iOS 26.0, macOS 26.0, *) else { return false }
+    switch id {
+    case "taskBoard":
+      TaskBoardOsIntentSnippet.reload()
+      return true
+    default:
+      return false
     }
   }
 }
