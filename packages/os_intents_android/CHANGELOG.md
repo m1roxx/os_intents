@@ -1,4 +1,4 @@
-## Unreleased
+## 0.4.0
 
 A `needsConfirmation` answer reaching an AppFunction is reported as a failed
 action carrying the handler's fallback line. There is no user in front of a

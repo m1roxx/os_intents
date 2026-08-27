@@ -1,3 +1,9 @@
+## 0.4.0
+
+Moves with `os_intents_gen 0.4.0` — parameterized phrases, confirmation
+rounds and live snippet cards all flow through `sync` unchanged, so the only
+change here is the constraint that lets the new generator in.
+
 ## 0.3.1
 
 ### `sync --check` now fails on Android drift

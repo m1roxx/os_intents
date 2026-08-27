@@ -1,4 +1,4 @@
-## Unreleased
+## 0.4.0
 
 ### Phrases that name your data
 

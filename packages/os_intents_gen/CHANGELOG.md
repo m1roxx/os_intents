@@ -1,4 +1,4 @@
-## Unreleased
+## 0.4.0
 
 ### Parameterized phrases, confirmation rounds, live cards
 

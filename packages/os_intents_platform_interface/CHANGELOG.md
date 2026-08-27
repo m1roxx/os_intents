@@ -1,4 +1,4 @@
-## Unreleased
+## 0.3.0
 
 Three new methods, each with a no-op default so existing implementations keep
 compiling: `refreshShortcutPhrases()` (re-read the value lists behind
